@@ -983,12 +983,14 @@ window.fetch = async function(url, options) {
         const myScanId = window.activeAiScanId;
 
         const optimizedBody = options?.body ? await optimizeGeminiPayload(options.body) : undefined;
+        let lastErrText = "Cloud AI request failed.";
+        let lastStatus = 503;
 
         for (let attempt = 0; attempt < 3; attempt++) {
             if (myScanId !== window.activeAiScanId) return new Promise(() => {});
 
             window.activeAbortController = new AbortController();
-            const timeoutId = setTimeout(() => window.activeAbortController.abort(), 30000);
+            const timeoutId = setTimeout(() => window.activeAbortController.abort(), 60000); // 60s for vision + tables
 
             try {
                 const response = await _originalFetch(DSI_AI_PROXY_URL, {
@@ -1001,27 +1003,40 @@ window.fetch = async function(url, options) {
                 clearTimeout(timeoutId);
                 if (myScanId !== window.activeAiScanId) return new Promise(() => {});
 
-                if (response.ok || response.status === 400) {
+                // Return immediately on success or non-retryable client errors (400/401/403/404)
+                if (response.ok || (response.status >= 400 && response.status < 500 && response.status !== 429)) {
                     return response;
+                }
+
+                lastStatus = response.status;
+                try {
+                    const errJson = await response.clone().json();
+                    lastErrText = errJson?.error?.message || `HTTP ${response.status}`;
+                } catch {
+                    lastErrText = `HTTP ${response.status}`;
                 }
             } catch (err) {
                 clearTimeout(timeoutId);
                 if (myScanId !== window.activeAiScanId) return new Promise(() => {});
+                lastErrText = err.name === "AbortError"
+                    ? "Request timed out after 60s."
+                    : `Connection blocked or offline (${err.message}).`;
             }
 
-            ["estLoadingMsg", "benchLoadingMsg", "aiLoadingMsg", "sourceLoadingMsg"].forEach(id => {
-                const el = document.getElementById(id);
-                if (el && el.style.display !== "none" && myScanId === window.activeAiScanId) {
-                    el.innerText = `⏳ Reconnecting via DSI Cloud Proxy (Attempt ${attempt + 2}/3)...`;
-                }
-            });
-
-            await new Promise(r => setTimeout(r, 1500));
+            if (attempt < 2) {
+                ["estLoadingMsg", "benchLoadingMsg", "aiLoadingMsg", "sourceLoadingMsg"].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && el.style.display !== "none" && myScanId === window.activeAiScanId) {
+                        el.innerText = `⏳ Reconnecting via DSI Cloud Proxy (Attempt ${attempt + 2}/3)...`;
+                    }
+                });
+                await new Promise(r => setTimeout(r, 2000));
+            }
         }
 
         return new Response(
-            JSON.stringify({ error: { message: "Cloud AI is temporarily busy. Please try again in a few seconds." } }),
-            { status: 503, headers: { "Content-Type": "application/json" } }
+            JSON.stringify({ error: { message: lastErrText } }),
+            { status: lastStatus, headers: { "Content-Type": "application/json" } }
         );
     }
     return _originalFetch(url, options);
