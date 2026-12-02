@@ -770,53 +770,49 @@
         fetchCloudDataAndLoad(safeId);
     }
 
-    function fetchCloudData(onSuccess, onError) {
-        const callbackName = 'jsonpCallback_' + Math.round(100000 * Math.random());
-        let finished = false;
+    async function fetchCloudData(onSuccess, onError) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 45000);
 
-        const cleanup = () => {
+        try {
+            const res = await fetch(GOOGLE_SCRIPT_URL + "?callback=cb&_t=" + Date.now(), {
+                method: "GET",
+                redirect: "follow",
+                signal: controller.signal
+            });
             clearTimeout(timer);
-            try { delete window[callbackName]; } catch (e) {}
-            const node = document.getElementById(callbackName);
-            if (node) node.remove();
-        };
 
-        const timer = setTimeout(() => {
-            if (finished) return;
-            finished = true;
-            cleanup();
-            if (onError) onError("timeout");
-        }, 6000); // Stop waiting after 6 seconds
+            if (!res.ok) {
+                if (onError) onError(`HTTP ${res.status} from Google Sheets`);
+                return;
+            }
 
-        window[callbackName] = function(data) {
-            if (finished) return;
-            finished = true;
+            let rawText = (await res.text()).trim();
+
+            if (rawText.startsWith("<")) {
+                const titleMatch = rawText.match(/<title>(.*?)<\/title>/i);
+                const msg = titleMatch ? titleMatch[1] : "Google returned an HTML login/error page";
+                if (onError) onError(msg);
+                return;
+            }
+
+            // Strip JSONP wrapper if present: cb([...]) or cb([...]);
+            if (rawText.startsWith("cb(")) {
+                rawText = rawText.slice(3).replace(/\);?\s*$/, "");
+            }
+
+            const data = JSON.parse(rawText);
             loadedCloudDB = Array.isArray(data) ? data : [];
             mergeCloudProofsIntoLocal(loadedCloudDB);
-            cleanup();
+            if (typeof updateAiDbStatus === 'function') updateAiDbStatus();
             if (onSuccess) onSuccess();
-        };
-
-        const script = document.createElement('script');
-        script.src = GOOGLE_SCRIPT_URL + "?callback=" + callbackName;
-        script.id = callbackName;
-        script.onload = function() {
-            // If script loaded but callback never ran, Google Apps Script returned an error page
-            setTimeout(() => {
-                if (!finished) {
-                    finished = true;
-                    cleanup();
-                    if (onError) onError("invalid_response");
-                }
-            }, 100);
-        };
-        script.onerror = function() {
-            if (finished) return;
-            finished = true;
-            cleanup();
-            if (onError) onError("network_error");
-        };
-        document.body.appendChild(script);
+        } catch (err) {
+            clearTimeout(timer);
+            const reason = err.name === "AbortError"
+                ? "Timed out after 45s"
+                : `${err.name}: ${err.message}`;
+            if (onError) onError(reason);
+        }
     }
 
     function fetchCloudDataAndLoad(loadId) {
@@ -1127,8 +1123,16 @@
     }
 
     function openLoadModal() {
-        document.getElementById("dbModal").style.display = "flex"; const container = document.getElementById("dbListContainer"); container.innerHTML = `<span class="empty-msg" style="font-weight:bold;">⏳ Fetching Bulletins from Google Sheets...</span>`;
-        fetchCloudData(() => { document.getElementById("dbSearchInput").value = ""; document.getElementById("dbSearchOpInput").value = ""; renderDatabaseList(); }, () => { container.innerHTML = `<span style="color:#ef4444; text-align:center; padding:20px;">Error fetching data. Network or Google Sheet script blocked the connection.</span>`; });
+        document.getElementById("dbModal").style.display = "flex";
+        const container = document.getElementById("dbListContainer");
+        container.innerHTML = `<span class="empty-msg" style="font-weight:bold;">⏳ Fetching Bulletins from Google Sheets...</span>`;
+        fetchCloudData(() => {
+            document.getElementById("dbSearchInput").value = "";
+            document.getElementById("dbSearchOpInput").value = "";
+            renderDatabaseList();
+        }, (reason) => {
+            container.innerHTML = `<span style="color:#ef4444; text-align:center; padding:20px;">Error fetching data (<b>${reason || 'unknown'}</b>). Open the Apps Script URL directly to check Google Sheets status.</span>`;
+        });
     }
     function closeLoadModal() { document.getElementById("dbModal").style.display = "none"; }
 
