@@ -770,51 +770,90 @@
         fetchCloudDataAndLoad(safeId);
     }
 
-    async function fetchCloudData(onSuccess, onError) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 45000);
+    // --- FAST LOCAL CACHE (IndexedDB) + SINGLE-FLIGHT CLOUD LOADER ---
+    let cloudFetchPromise = null;
 
-        try {
-            const res = await fetch(GOOGLE_SCRIPT_URL + "?callback=cb&_t=" + Date.now(), {
-                method: "GET",
-                redirect: "follow",
-                signal: controller.signal
-            });
-            clearTimeout(timer);
-
-            if (!res.ok) {
-                if (onError) onError(`HTTP ${res.status} from Google Sheets`);
-                return;
-            }
-
-            let rawText = (await res.text()).trim();
-
-            if (rawText.startsWith("<")) {
-                const titleMatch = rawText.match(/<title>(.*?)<\/title>/i);
-                const msg = titleMatch ? titleMatch[1] : "Google returned an HTML login/error page";
-                if (onError) onError(msg);
-                return;
-            }
-
-            // Strip JSONP wrapper if present: cb([...]) or cb([...]);
-            if (rawText.startsWith("cb(")) {
-                rawText = rawText.slice(3).replace(/\);?\s*$/, "");
-            }
-
-            const data = JSON.parse(rawText);
-            loadedCloudDB = Array.isArray(data) ? data : [];
-            mergeCloudProofsIntoLocal(loadedCloudDB);
-            if (typeof updateAiDbStatus === 'function') updateAiDbStatus();
-            if (onSuccess) onSuccess();
-        } catch (err) {
-            clearTimeout(timer);
-            const reason = err.name === "AbortError"
-                ? "Timed out after 45s"
-                : `${err.name}: ${err.message}`;
-            if (onError) onError(reason);
-        }
+    function openCloudCacheDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open("DSI_Bulletin_Cache_DB", 1);
+            req.onupgradeneeded = e => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains("cache")) db.createObjectStore("cache");
+            };
+            req.onsuccess = e => resolve(e.target.result);
+            req.onerror = () => reject(req.error);
+        });
     }
 
+    async function saveCloudCache(data) {
+        try {
+            const db = await openCloudCacheDB();
+            const tx = db.transaction("cache", "readwrite");
+            tx.objectStore("cache").put({ savedAt: Date.now(), data }, "cloudDB");
+        } catch (e) {}
+    }
+
+    async function loadCloudCache() {
+        try {
+            const db = await openCloudCacheDB();
+            return await new Promise((resolve) => {
+                const tx = db.transaction("cache", "readonly");
+                const req = tx.objectStore("cache").get("cloudDB");
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        } catch (e) { return null; }
+    }
+
+    async function fetchCloudData(onSuccess, onError, forceFresh = false) {
+        // 1. Return instant cached copy unless user clicked Refresh/Sync
+        if (!forceFresh && (!loadedCloudDB || loadedCloudDB.length === 0)) {
+            const cached = await loadCloudCache();
+            if (cached && Array.isArray(cached.data) && cached.data.length > 0) {
+                loadedCloudDB = cached.data;
+                mergeCloudProofsIntoLocal(loadedCloudDB);
+                if (typeof updateAiDbStatus === 'function') updateAiDbStatus();
+                if (onSuccess) onSuccess();
+                return;
+            }
+        }
+
+        // 2. If a download is already running, reuse it instead of starting a 2nd download
+        if (!cloudFetchPromise) {
+            cloudFetchPromise = (async () => {
+                const res = await fetch(GOOGLE_SCRIPT_URL + "?callback=cb&_t=" + Date.now(), {
+                    method: "GET",
+                    redirect: "follow"
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status} from Google Sheets`);
+
+                let rawText = (await res.text()).trim();
+                if (rawText.startsWith("<")) {
+                    const m = rawText.match(/<title>(.*?)<\/title>/i);
+                    throw new Error(m ? m[1] : "Google returned an HTML error/login page");
+                }
+                if (rawText.startsWith("cb(")) {
+                    rawText = rawText.slice(3).replace(/\);?\s*$/, "");
+                }
+
+                const data = JSON.parse(rawText);
+                loadedCloudDB = Array.isArray(data) ? data : [];
+                mergeCloudProofsIntoLocal(loadedCloudDB);
+                await saveCloudCache(loadedCloudDB);
+                if (typeof updateAiDbStatus === 'function') updateAiDbStatus();
+                return loadedCloudDB;
+            })().finally(() => {
+                cloudFetchPromise = null;
+            });
+        }
+
+        try {
+            await cloudFetchPromise;
+            if (onSuccess) onSuccess();
+        } catch (err) {
+            if (onError) onError(`${err.name}: ${err.message}`);
+        }
+    }
     function fetchCloudDataAndLoad(loadId) {
         const overlay = document.createElement('div'); overlay.id = "autoLoadOverlay"; 
         overlay.style = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15, 23, 42, 0.95);color:#10b981;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;font-size:1.5em;font-weight:bold;"; 
@@ -1122,17 +1161,37 @@
         window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${ieEmail}&su=${subject}&body=${body}`, '_blank');
     }
 
-    function openLoadModal() {
+    function openLoadModal(forceRefresh = false) {
         document.getElementById("dbModal").style.display = "flex";
         const container = document.getElementById("dbListContainer");
+
+        // Add a one-click "Refresh from Cloud" button inside the modal header once
+        const header = document.querySelector("#dbModal .modal-header");
+        if (header && !document.getElementById("btnRefreshCloudModal")) {
+            const btn = document.createElement("button");
+            btn.id = "btnRefreshCloudModal";
+            btn.className = "btn-top";
+            btn.style.cssText = "background:#0284c7; font-size:0.85em; padding:6px 12px; margin-left:auto; margin-right:12px;";
+            btn.innerText = "🔄 Refresh from Cloud";
+            btn.onclick = () => openLoadModal(true);
+            header.insertBefore(btn, header.lastElementChild);
+        }
+
+        if (!forceRefresh && loadedCloudDB && loadedCloudDB.length > 0) {
+            document.getElementById("dbSearchInput").value = "";
+            document.getElementById("dbSearchOpInput").value = "";
+            renderDatabaseList();
+            return;
+        }
+
         container.innerHTML = `<span class="empty-msg" style="font-weight:bold;">⏳ Fetching Bulletins from Google Sheets...</span>`;
         fetchCloudData(() => {
             document.getElementById("dbSearchInput").value = "";
             document.getElementById("dbSearchOpInput").value = "";
             renderDatabaseList();
         }, (reason) => {
-            container.innerHTML = `<span style="color:#ef4444; text-align:center; padding:20px;">Error fetching data (<b>${reason || 'unknown'}</b>). Open the Apps Script URL directly to check Google Sheets status.</span>`;
-        });
+            container.innerHTML = `<span style="color:#ef4444; text-align:center; padding:20px;">Error fetching data (<b>${reason || 'unknown'}</b>).</span>`;
+        }, forceRefresh);
     }
     function closeLoadModal() { document.getElementById("dbModal").style.display = "none"; }
 
@@ -2512,7 +2571,7 @@
         }, () => {
             statusEl.innerHTML = "❌ Cloud Sync Failed";
             statusEl.style.color = "#ef4444";
-        });
+        }, forceAlert);
     }
 
     function clearAiChat() {
