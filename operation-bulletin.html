@@ -772,16 +772,50 @@
 
     function fetchCloudData(onSuccess, onError) {
         const callbackName = 'jsonpCallback_' + Math.round(100000 * Math.random());
+        let finished = false;
+
+        const cleanup = () => {
+            clearTimeout(timer);
+            try { delete window[callbackName]; } catch (e) {}
+            const node = document.getElementById(callbackName);
+            if (node) node.remove();
+        };
+
+        const timer = setTimeout(() => {
+            if (finished) return;
+            finished = true;
+            cleanup();
+            if (onError) onError("timeout");
+        }, 6000); // Stop waiting after 6 seconds
+
         window[callbackName] = function(data) {
+            if (finished) return;
+            finished = true;
             loadedCloudDB = Array.isArray(data) ? data : [];
             mergeCloudProofsIntoLocal(loadedCloudDB);
-            delete window[callbackName];
-            const scriptNode = document.getElementById(callbackName); 
-            if(scriptNode) scriptNode.remove();
-            if(onSuccess) onSuccess();
+            cleanup();
+            if (onSuccess) onSuccess();
         };
-        const script = document.createElement('script'); script.src = GOOGLE_SCRIPT_URL + "?callback=" + callbackName; script.id = callbackName;
-        script.onerror = function() { delete window[callbackName]; script.remove(); if(onError) onError(); };
+
+        const script = document.createElement('script');
+        script.src = GOOGLE_SCRIPT_URL + "?callback=" + callbackName;
+        script.id = callbackName;
+        script.onload = function() {
+            // If script loaded but callback never ran, Google Apps Script returned an error page
+            setTimeout(() => {
+                if (!finished) {
+                    finished = true;
+                    cleanup();
+                    if (onError) onError("invalid_response");
+                }
+            }, 100);
+        };
+        script.onerror = function() {
+            if (finished) return;
+            finished = true;
+            cleanup();
+            if (onError) onError("network_error");
+        };
         document.body.appendChild(script);
     }
 
@@ -2664,9 +2698,12 @@ INSTRUCTIONS:
         historyEl.scrollTop = historyEl.scrollHeight;
 
         try {
-            if (!loadedCloudDB || loadedCloudDB.length === 0) {
+        if (!loadedCloudDB || loadedCloudDB.length === 0) {
                 if (typeof fetchCloudData === 'function') {
-                    await new Promise((resolve) => fetchCloudData(resolve, resolve));
+                    await Promise.race([
+                        new Promise((resolve) => fetchCloudData(resolve, resolve)),
+                        new Promise((resolve) => setTimeout(resolve, 3000))
+                    ]);
                     updateAiDbStatus();
                 }
             }
