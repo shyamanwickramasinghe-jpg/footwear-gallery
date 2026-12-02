@@ -902,12 +902,14 @@ div, input, select, button, textarea, table, video, canvas {
 </div>
 
 <script>
-// --- SILENT AUTO-RETRY ENGINE WITH AUTOMATIC CLEAR/CANCEL ---
+// --- DSI ZERO-KEY PROXY + AUTO IMAGE COMPRESSOR + FAST RETRY ENGINE ---
+const DSI_AI_PROXY_URL = "https://dsi-ai-proxy.shyamanwickramasinghe.workers.dev";
+
 window.activeAiScanId = 0;
 window.activeAbortController = null;
 
 window.cancelActiveAiScans = function(hideLoaders) {
-    window.activeAiScanId++; // Instantly invalidates any running retry loop
+    window.activeAiScanId++;
     if (window.activeAbortController) {
         try { window.activeAbortController.abort(); } catch (e) {}
     }
@@ -919,7 +921,7 @@ window.cancelActiveAiScans = function(hideLoaders) {
     }
 };
 
-// Automatically cancel running AI scans whenever ANY Clear button or Tab button is clicked
+// Automatically cancel running AI scans whenever Clear or Tab buttons are clicked
 document.addEventListener("click", function(e) {
     const btn = e.target.closest("button");
     if (!btn) return;
@@ -929,59 +931,98 @@ document.addEventListener("click", function(e) {
     }
 }, true);
 
+// Compresses large phone photos to lightweight JPEGs (~85% smaller -> 3x-5x faster AI speed)
+async function compressBase64Image(base64Data, mimeType, maxDim = 768, quality = 0.72) {
+    if (!base64Data || base64Data.length < 160000) return { data: base64Data, mime_type: mimeType };
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                const c = document.createElement("canvas");
+                c.width = Math.max(1, Math.round(img.width * scale));
+                c.height = Math.max(1, Math.round(img.height * scale));
+                c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+                const compressed = c.toDataURL("image/jpeg", quality).split(",")[1];
+                resolve({ data: compressed, mime_type: "image/jpeg" });
+            } catch {
+                resolve({ data: base64Data, mime_type: mimeType });
+            }
+        };
+        img.onerror = () => resolve({ data: base64Data, mime_type: mimeType });
+        img.src = `data:${mimeType};base64,${base64Data}`;
+    });
+}
+
+async function optimizeGeminiPayload(bodyStr) {
+    try {
+        const payload = JSON.parse(bodyStr);
+        if (payload.contents && Array.isArray(payload.contents)) {
+            for (const content of payload.contents) {
+                if (content.parts && Array.isArray(content.parts)) {
+                    for (const part of content.parts) {
+                        if (part.inline_data && part.inline_data.mime_type?.startsWith("image/")) {
+                            const opt = await compressBase64Image(part.inline_data.data, part.inline_data.mime_type);
+                            part.inline_data.data = opt.data;
+                            part.inline_data.mime_type = opt.mime_type;
+                        }
+                    }
+                }
+            }
+        }
+        return JSON.stringify(payload);
+    } catch {
+        return bodyStr;
+    }
+}
+
 const _originalFetch = window.fetch;
 window.fetch = async function(url, options) {
     if (typeof url === "string" && url.includes("generativelanguage.googleapis.com")) {
-        // Starting a new scan automatically kills any previous scan that was still retrying!
         window.cancelActiveAiScans(false);
         const myScanId = window.activeAiScanId;
-        const backupModels = ["gemini-3.5-flash", "gemini-3.5-flash", "gemini-3.5-flash", "gemini-3.5-flash"];
-        let attempt = 0;
 
-        while (myScanId === window.activeAiScanId) {
-            const currentModel = backupModels[attempt % backupModels.length];
-            const activeUrl = url.replace(/models\/[^:?]+/, "models/" + currentModel);
+        const optimizedBody = options?.body ? await optimizeGeminiPayload(options.body) : undefined;
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+            if (myScanId !== window.activeAiScanId) return new Promise(() => {});
 
             window.activeAbortController = new AbortController();
-            const fetchOptions = Object.assign({}, options, { signal: window.activeAbortController.signal });
+            const timeoutId = setTimeout(() => window.activeAbortController.abort(), 30000);
 
             try {
-                const response = await _originalFetch(activeUrl, fetchOptions);
+                const response = await _originalFetch(DSI_AI_PROXY_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: optimizedBody,
+                    signal: window.activeAbortController.signal,
+                });
 
-                if (myScanId !== window.activeAiScanId) {
-                    return new Promise(() => {}); // Silently freeze old cancelled scan
-                }
+                clearTimeout(timeoutId);
+                if (myScanId !== window.activeAiScanId) return new Promise(() => {});
 
-                // If success, or if the API key itself is invalid (400/403), return immediately
-                if (response.ok || response.status === 400 || response.status === 403) {
+                if (response.ok || response.status === 400) {
                     return response;
                 }
-
-                console.warn(`AI Busy (HTTP ${response.status}) on ${currentModel}. Auto-retrying...`);
-            } catch (networkErr) {
-                if (myScanId !== window.activeAiScanId) {
-                    return new Promise(() => {}); // Silently freeze old cancelled scan
-                }
-                console.warn(`Network timeout on ${currentModel}. Auto-retrying...`);
+            } catch (err) {
+                clearTimeout(timeoutId);
+                if (myScanId !== window.activeAiScanId) return new Promise(() => {});
             }
 
-            attempt++;
             ["estLoadingMsg", "benchLoadingMsg", "aiLoadingMsg", "sourceLoadingMsg"].forEach(id => {
                 const el = document.getElementById(id);
                 if (el && el.style.display !== "none" && myScanId === window.activeAiScanId) {
-                    el.innerText = `⏳ AI Server busy — auto-retrying silently (Attempt ${attempt + 1})... Please wait...`;
+                    el.innerText = `⏳ Reconnecting via DSI Cloud Proxy (Attempt ${attempt + 2}/3)...`;
                 }
             });
 
-            // Wait 3 seconds before next retry (checks every 200ms if user clicked Clear Tab)
-            for (let w = 0; w < 15; w++) {
-                if (myScanId !== window.activeAiScanId) {
-                    return new Promise(() => {}); // Silently freeze old cancelled scan
-                }
-                await new Promise(resolve => setTimeout(resolve, 200));
-            }
+            await new Promise(r => setTimeout(r, 1500));
         }
-        return new Promise(() => {});
+
+        return new Response(
+            JSON.stringify({ error: { message: "Cloud AI is temporarily busy. Please try again in a few seconds." } }),
+            { status: 503, headers: { "Content-Type": "application/json" } }
+        );
     }
     return _originalFetch(url, options);
 };
@@ -4140,39 +4181,81 @@ INSTRUCTIONS:
 - Do not use markdown bolding (**) or complex tables, as this text may be read aloud by a text-to-speech engine.`;
     }
 
+// Instant local lookup for common SMV / operation / bulletin questions (0ms, works offline)
+    function tryLocalAiAnswer(query) {
+        const q = query.toLowerCase().trim();
+
+        if (q.includes("how many") && (q.includes("operation") || q.includes("bulletin"))) {
+            const opCount = typeof operations !== "undefined" ? operations.length : 0;
+            const cloudCount = loadedCloudDB ? loadedCloudDB.length : 0;
+            return `Local Database currently has ${opCount} master operations, and Cloud Memory has ${cloudCount} saved bulletins.`;
+        }
+
+        if (q.includes("smv") || q.includes("target") || q.includes("find ")) {
+            const stop = new Set(["what", "is", "the", "smv", "for", "of", "target", "find", "show", "me", "operation", "minute", "minutes", "a", "an", "to"]);
+            const terms = q.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 2 && !stop.has(w));
+            if (terms.length > 0 && typeof operations !== "undefined") {
+                const hits = operations
+                    .map(op => {
+                        const name = op.name.toLowerCase();
+                        const score = terms.reduce((s, t) => s + (name.includes(t) ? 1 : 0), 0);
+                        return { op, score };
+                    })
+                    .filter(x => x.score >= Math.max(1, Math.ceil(terms.length * 0.6)))
+                    .sort((a, b) => b.score - a.score)
+                    .slice(0, 5);
+
+                if (hits.length > 0) {
+                    const lines = hits.map(h => {
+                        const smv = (h.op.smvPair || 0).toFixed(4);
+                        const hrTarget = h.op.smvPair > 0 ? Math.floor(60 / h.op.smvPair) : 0;
+                        return `- ${h.op.name}: SMV ${smv} min (${hrTarget} pairs/hr)`;
+                    });
+                    return `Instant Local DB Match:\n${lines.join("\n")}`;
+                }
+            }
+        }
+        return null;
+    }
+
     async function sendAiMessage() {
         const inputEl = document.getElementById("aiChatInput");
         const msg = inputEl.value.trim();
         if (!msg) return;
 
-        let apiKey = localStorage.getItem("dsi_gemini_api_key") || localStorage.getItem("geminiApiKey") || "";
-        if (!apiKey) {
-            apiKey = prompt("Please enter your Google Gemini API Key to activate the AI Assistant:");
-            if (!apiKey || !apiKey.trim()) return;
-            localStorage.setItem("dsi_gemini_api_key", apiKey.trim());
-        }
-
         const historyEl = document.getElementById("aiChatHistory");
         const sendBtn = document.getElementById("aiSendBtn");
 
-        // Stop any current talking when the user sends a new message
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
-        // Show User Message
         const safeUserMsg = msg.replace(/</g, "&lt;").replace(/>/g, "&gt;");
         historyEl.innerHTML += `<div style="background: #38bdf8; color: #0f172a; padding: 10px 12px; border-radius: 8px 8px 0 8px; align-self: flex-end; max-width: 85%; font-weight: 600;">${safeUserMsg}</div>`;
         inputEl.value = "";
         sendBtn.disabled = true;
         historyEl.scrollTop = historyEl.scrollHeight;
 
-        // Show Loading Indicator
+        // 1. Instant Local Answer (0 latency, zero quota)
+        const localReply = tryLocalAiAnswer(msg);
+        if (localReply) {
+            if (voiceEnabled && 'speechSynthesis' in window) {
+                const u = new SpeechSynthesisUtterance(localReply.replace(/[*#_`-]/g, ''));
+                u.rate = 1.05;
+                window.speechSynthesis.speak(u);
+            }
+            historyEl.innerHTML += `<div style="background: #1e293b; padding: 12px; border-radius: 8px 8px 8px 0; border-left: 3px solid #10b981; align-self: flex-start; max-width: 92%;">⚡ ${localReply.replace(/\n/g, '<br>')}</div>`;
+            sendBtn.disabled = false;
+            historyEl.scrollTop = historyEl.scrollHeight;
+            return;
+        }
+
+        // 2. Hidden Cloudflare Proxy (no API key needed)
         const loadingId = "load_" + Date.now();
         historyEl.innerHTML += `<div id="${loadingId}" style="background: #1e293b; padding: 10px 12px; border-radius: 8px 8px 8px 0; border-left: 3px solid #38bdf8; align-self: flex-start; max-width: 85%; color: #94a3b8;">⏳ Thinking...</div>`;
         historyEl.scrollTop = historyEl.scrollHeight;
 
         try {
             if (!loadedCloudDB || loadedCloudDB.length === 0) {
-                if(typeof fetchCloudData === 'function') {
+                if (typeof fetchCloudData === 'function') {
                     await new Promise((resolve) => fetchCloudData(resolve, resolve));
                     updateAiDbStatus();
                 }
@@ -4181,13 +4264,11 @@ INSTRUCTIONS:
             aiChatMessages.push({ role: "user", parts: [{ text: msg }] });
             if (aiChatMessages.length > 10) aiChatMessages = aiChatMessages.slice(-10);
 
-            const systemKnowledge = buildFullSystemKnowledge();
-
-            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey.trim()}`, {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    system_instruction: { parts: [{ text: systemKnowledge }] },
+                    system_instruction: { parts: [{ text: buildFullSystemKnowledge() }] },
                     contents: aiChatMessages
                 })
             });
@@ -4196,15 +4277,14 @@ INSTRUCTIONS:
             const loader = document.getElementById(loadingId);
             if (loader) loader.remove();
 
-            if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+            if (data.candidates && data.candidates[0]?.content) {
                 const aiText = data.candidates[0].content.parts[0].text;
                 aiChatMessages.push({ role: "model", parts: [{ text: aiText }] });
 
-                // --- SPEAK THE RESPONSE ALOUD ---
                 if (voiceEnabled && 'speechSynthesis' in window) {
-                    const cleanTextForSpeech = aiText.replace(/[*#_`]/g, '').replace(/<[^>]*>?/gm, '');
-                    const utterance = new SpeechSynthesisUtterance(cleanTextForSpeech);
-                    utterance.rate = 1.05; // Slightly faster than default
+                    const cleanText = aiText.replace(/[*#_`]/g, '').replace(/<[^>]*>?/gm, '');
+                    const utterance = new SpeechSynthesisUtterance(cleanText);
+                    utterance.rate = 1.05;
                     window.speechSynthesis.speak(utterance);
                 }
 
@@ -4216,8 +4296,8 @@ INSTRUCTIONS:
                 historyEl.innerHTML += `<div style="background: #1e293b; padding: 12px; border-radius: 8px 8px 8px 0; border-left: 3px solid #10b981; align-self: flex-start; max-width: 92%;">${formattedHtml}</div>`;
             } else {
                 aiChatMessages.pop();
-                const errMsg = (data.error && data.error.message) ? data.error.message : "Could not get a response.";
-                historyEl.innerHTML += `<div style="background: #1e293b; color: #ef4444; padding: 12px; border-radius: 8px; align-self: flex-start; max-width: 90%;">❌ API Error: ${errMsg}</div>`;
+                const errMsg = data.error?.message || "Could not get a response.";
+                historyEl.innerHTML += `<div style="background: #1e293b; color: #ef4444; padding: 12px; border-radius: 8px; align-self: flex-start; max-width: 90%;">❌ ${errMsg}</div>`;
             }
         } catch (err) {
             const loader = document.getElementById(loadingId);
@@ -4229,6 +4309,29 @@ INSTRUCTIONS:
             historyEl.scrollTop = historyEl.scrollHeight;
         }
     }
+
+    // --- AUTO-DISABLE ALL API KEY PROMPTS & HIDE KEY UI ---
+    window.getActiveApiKey = function() {
+        return "DSI_CLOUD_PROXY_ENABLED";
+    };
+
+    window.addEventListener("DOMContentLoaded", () => {
+        const keyInput = document.getElementById("geminiApiKeyInput");
+        if (keyInput && keyInput.parentElement) {
+            const row = keyInput.parentElement;
+            if (row.previousElementSibling) row.previousElementSibling.style.display = "none";
+            if (row.previousElementSibling?.previousElementSibling) row.previousElementSibling.previousElementSibling.style.display = "none";
+            row.style.display = "none";
+            if (row.nextElementSibling) {
+                row.nextElementSibling.innerHTML = "✅ <strong style='color:#28a745;'>Cloud AI Proxy Active:</strong> All DSI users can use AI features automatically without entering an API key.";
+            }
+        }
+
+        document.querySelectorAll("button[onclick='setGeminiApiKey()']").forEach(b => b.style.display = "none");
+        document.querySelectorAll("p").forEach(p => {
+            if (p.textContent.includes("API Key Required")) p.style.display = "none";
+        });
+    });
 </script>
 </body>
 </html>
