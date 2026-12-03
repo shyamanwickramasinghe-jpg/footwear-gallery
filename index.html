@@ -257,6 +257,8 @@ div, input, select, button, textarea, table, video, canvas {
         width: 80px !important;
         height: 48px !important;
     }
+    #aiChatToggle { width: 52px !important; height: 52px !important; font-size: 24px !important; bottom: 14px !important; right: 14px !important; }
+    #aiChatWindow { width: calc(100vw - 20px) !important; height: 75vh !important; right: 10px !important; bottom: 76px !important; }
 }
 	</style>
 </head>
@@ -4347,6 +4349,350 @@ INSTRUCTIONS:
             if (p.textContent.includes("API Key Required")) p.style.display = "none";
         });
     });
+</script>
+<script>
+// =========================================================================
+// ⚡ INSTANT CLOUD YOUTUBE & OPERATION MANAGER (ZERO GITHUB COPY-PASTE)
+// =========================================================================
+const CLOUD_OPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxnp-br8O0bVexHbC-9t4e8KyhZsbW2zoH9nA8ixkuG2BQdvnQtat7fI-xmAXpMOBs/exec";
+const CLOUD_OPS_CACHE_KEY = "dsi_foottech_cloud_ops_v1";
+const BASE_DEFAULT_OPERATIONS = defaultOperations.slice();
+let cloudOpsList = [];
+
+function checkAdminAuth() {
+    if (sessionStorage.getItem("dsi_ops_admin_ok") === "1") return true;
+    const pw = prompt("Enter Admin Password to update Cloud Operations:");
+    if (pw === "2222") {
+        sessionStorage.setItem("dsi_ops_admin_ok", "1");
+        return true;
+    }
+    alert("❌ Incorrect password.");
+    return false;
+}
+
+function mergeAndRenderOperations(rows) {
+    cloudOpsList = Array.isArray(rows) ? rows : [];
+    const deletedNames = new Set(
+        cloudOpsList.filter(r => r.status === "deleted").map(r => String(r.name || "").trim().toLowerCase())
+    );
+    const activeCloud = cloudOpsList.filter(r => r.status !== "deleted" && r.name && r.file);
+    const cloudMap = new Map(activeCloud.map(r => [r.name.trim().toLowerCase(), r]));
+
+    // Combine hardcoded defaults + cloud operations (cloud overrides matching names, hides deleted)
+    const merged = [];
+    BASE_DEFAULT_OPERATIONS.forEach(op => {
+        const key = op.name.trim().toLowerCase();
+        if (deletedNames.has(key)) return;
+        if (cloudMap.has(key)) {
+            merged.push(cloudMap.get(key));
+            cloudMap.delete(key);
+        } else {
+            merged.push(op);
+        }
+    });
+    cloudMap.forEach(op => merged.push(op));
+
+    // Keep your exact YouTube-first + alphabetical sorting
+    merged.sort((a, b) => {
+        const aTube = String(a.file).includes("youtube") || String(a.file).includes("youtu.be");
+        const bTube = String(b.file).includes("youtube") || String(b.file).includes("youtu.be");
+        if (aTube && !bTube) return -1;
+        if (!aTube && bTube) return 1;
+        return a.name.localeCompare(b.name);
+    });
+
+    operations = merged;
+    if (typeof populateDropdown === "function") populateDropdown(operations);
+    if (typeof renderBulletinList === "function") renderBulletinList();
+    if (typeof buildOpShapeSignatures === "function") buildOpShapeSignatures();
+
+    const statusEl = document.getElementById("ytCloudStatus");
+    if (statusEl) {
+        statusEl.innerHTML = `✅ Cloud Sync Active • <strong>${activeCloud.length}</strong> instant cloud op(s) merged (Total: ${operations.length})`;
+    }
+}
+
+async function syncCloudOperations(showAlert = false) {
+    if (!CLOUD_OPS_SCRIPT_URL || CLOUD_OPS_SCRIPT_URL.includes("PASTE_YOUR")) return;
+    try {
+        const res = await _originalFetch(CLOUD_OPS_SCRIPT_URL + "?_t=" + Date.now(), {
+            method: "GET",
+            redirect: "follow"
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+            try { localStorage.setItem(CLOUD_OPS_CACHE_KEY, JSON.stringify(rows)); } catch (e) {}
+            mergeAndRenderOperations(rows);
+            if (showAlert) alert(`✅ Synced! Total operations live: ${operations.length}`);
+        }
+    } catch (err) {
+        console.warn("Cloud ops sync warning:", err);
+        const statusEl = document.getElementById("ytCloudStatus");
+        if (statusEl) statusEl.innerHTML = "⚠️ Offline mode (using cached operations)";
+    }
+}
+
+async function pushOpToCloud(action, opObj) {
+    if (!CLOUD_OPS_SCRIPT_URL || CLOUD_OPS_SCRIPT_URL.includes("PASTE_YOUR")) {
+        alert("⚠️ Please paste your new Google Apps Script URL into CLOUD_OPS_SCRIPT_URL first.");
+        return false;
+    }
+    await _originalFetch(CLOUD_OPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ action, op: opObj })
+    });
+    return true;
+}
+
+// --- INJECT "INSTANT YOUTUBE QUICK-ADD" BOX INTO ADMIN TAB ---
+function injectQuickYouTubeBox() {
+    const manageTab = document.getElementById("manage");
+    if (!manageTab || document.getElementById("ytQuickBox")) return;
+
+    const box = document.createElement("div");
+    box.id = "ytQuickBox";
+    box.style.cssText = "background: linear-gradient(135deg, rgba(220,53,69,0.12), rgba(0,123,255,0.12)); border: 2px solid #28a745; border-radius: 10px; padding: 18px; margin: 18px 0;";
+    box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h3 style="margin:0; color:#28a745;">⚡ Instant YouTube Operation Adder (No GitHub Edit Needed!)</h3>
+            <button type="button" onclick="syncCloudOperations(true)" style="background:#007bff; color:#fff; padding:6px 12px; font-size:0.85em; margin:0;">🔄 Sync Cloud Ops</button>
+        </div>
+        <div id="ytCloudStatus" style="font-size:0.85em; color:#00ffff; margin-bottom:12px;">⏳ Connecting to Operations Cloud...</div>
+
+        <label style="font-weight:bold; color:#ffc107;">1. Paste YouTube / YouTube Shorts URL:</label>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="ytQuickUrl" placeholder="https://www.youtube.com/shorts/... or https://youtu.be/..." style="flex:1; min-width:220px; margin:5px 0 10px 0; border:1px solid #28a745;" oninput="ytQuickPreviewUpdate()">
+            <button type="button" onclick="ytQuickAutoTitle()" style="background:#17a2b8; color:#fff; padding:10px 14px; margin:5px 0 10px 0;">✨ Auto-Fill Title</button>
+        </div>
+
+        <div id="ytQuickThumbWrap" style="display:none; align-items:center; gap:12px; background:#111; padding:10px; border-radius:6px; border:1px solid #444; margin-bottom:12px;">
+            <img id="ytQuickThumb" src="" style="width:120px; height:68px; object-fit:cover; border-radius:4px; border:1px solid #28a745;">
+            <div style="font-size:0.88em; color:#ccc;">
+                <div style="color:#28a745; font-weight:bold;">✅ Valid YouTube Video Detected</div>
+                <div id="ytQuickIdText" style="color:#888; font-size:0.85em;"></div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <div style="flex:2; min-width:220px;">
+                <label style="font-weight:bold;">2. Operation Name:</label>
+                <input type="text" id="ytQuickName" placeholder="e.g. Back Binding - Binding Machine - Canvas Shoe" style="width:100%;">
+            </div>
+            <div style="flex:1; min-width:160px;">
+                <label style="font-weight:bold;">Category:</label>
+                <select id="ytQuickCat" style="width:100%;" onchange="ytQuickCalcPreview()">
+                    <option value="Single Operation">Single Operation</option>
+                    <option value="Full Process">Full Process</option>
+                    <option value="Tech Innovation">Tech Innovation</option>
+                    <option value="Market & Quality">Market & Quality</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="input-group" style="flex-wrap:wrap;">
+            <div style="min-width:120px;"><label>Observed Time (sec):</label><br><input type="number" step="0.1" id="ytQuickObs" placeholder="e.g. 9.0" style="width:100%;" oninput="ytQuickCalcPreview()"></div>
+            <div style="min-width:100px;"><label>Perf. Rating (%):</label><br><input type="number" id="ytQuickPerf" value="100" style="width:100%;" oninput="ytQuickCalcPreview()"></div>
+            <div style="min-width:100px;"><label>Allowance (%):</label><br><input type="number" id="ytQuickAllow" value="15" style="width:100%;" oninput="ytQuickCalcPreview()"></div>
+        </div>
+
+        <div id="ytQuickSmvCalc" style="background:#111; border-left:4px solid #ffc107; padding:8px 12px; border-radius:4px; margin-bottom:12px; font-size:0.95em; color:#ddd;">
+            Calculated SMV: <strong style="color:#ffc107;">0.0000 min</strong> &nbsp;|&nbsp; Hourly Target: <strong style="color:#00ffff;">0 pairs/hr</strong>
+        </div>
+
+        <button type="button" id="ytQuickSaveBtn" onclick="saveQuickYouTubeOp()" style="width:100%; padding:13px; font-size:1.05em; background:#28a745; color:#fff; border-radius:6px; margin:0;">
+            ⚡ Add YouTube Operation Instantly (Live for All DSI Users)
+        </button>
+    `;
+
+    // Insert right below the Admin banner
+    const banner = manageTab.querySelector(".admin-banner");
+    if (banner) banner.insertAdjacentElement("afterend", box);
+    else manageTab.prepend(box);
+
+    // Update existing full-form button label too (so adding with Drawn Shape also saves to Cloud!)
+    const oldAddBtn = manageTab.querySelector("button[onclick='addOperation()']");
+    if (oldAddBtn) oldAddBtn.innerText = "⚡ + Add Operation (With Sketch) & Save Instantly to Cloud";
+}
+
+window.ytQuickPreviewUpdate = function() {
+    const url = (document.getElementById("ytQuickUrl")?.value || "").trim();
+    const wrap = document.getElementById("ytQuickThumbWrap");
+    if (url.includes("youtube.com") || url.includes("youtu.be")) {
+        const vidId = getYouTubeID(url);
+        document.getElementById("ytQuickThumb").src = `https://img.youtube.com/vi/${vidId}/mqdefault.jpg`;
+        document.getElementById("ytQuickIdText").innerText = "Video ID: " + vidId;
+        wrap.style.display = "flex";
+    } else {
+        wrap.style.display = "none";
+    }
+};
+
+window.ytQuickAutoTitle = async function() {
+    const url = (document.getElementById("ytQuickUrl")?.value || "").trim();
+    if (!url) return alert("Paste a YouTube link first.");
+    try {
+        const res = await _originalFetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
+        const data = await res.json();
+        if (data && data.title) {
+            document.getElementById("ytQuickName").value = data.title;
+        } else {
+            alert("Could not auto-read title for this link. Please type the Operation Name manually.");
+        }
+    } catch {
+        alert("Could not auto-read title. Please type the Operation Name manually.");
+    }
+};
+
+window.ytQuickCalcPreview = function() {
+    const t = parseFloat(document.getElementById("ytQuickObs")?.value);
+    const p = parseFloat(document.getElementById("ytQuickPerf")?.value) || 100;
+    const a = parseFloat(document.getElementById("ytQuickAllow")?.value) || 15;
+    const smv = (!isNaN(t) && t > 0) ? ((t * (p / 100)) * (1 + (a / 100))) / 60 : 0;
+    const tgt = smv > 0 ? Math.floor(60 / smv) : 0;
+    const el = document.getElementById("ytQuickSmvCalc");
+    if (el) el.innerHTML = `Calculated SMV: <strong style="color:#ffc107;">${smv.toFixed(4)} min</strong> &nbsp;|&nbsp; Hourly Target: <strong style="color:#00ffff;">${tgt} pairs/hr</strong>`;
+};
+
+window.saveQuickYouTubeOp = async function() {
+    if (!checkAdminAuth()) return;
+    const url = (document.getElementById("ytQuickUrl").value || "").trim();
+    const name = (document.getElementById("ytQuickName").value || "").trim();
+    const cat = document.getElementById("ytQuickCat").value;
+    const t = parseFloat(document.getElementById("ytQuickObs").value);
+    const p = parseFloat(document.getElementById("ytQuickPerf").value) || 100;
+    const a = parseFloat(document.getElementById("ytQuickAllow").value) || 15;
+
+    if (!url || (!url.includes("youtube.com") && !url.includes("youtu.be"))) {
+        return alert("⚠️ Please paste a valid YouTube or YouTube Shorts link.");
+    }
+    if (!name) return alert("⚠️ Please enter an Operation Name.");
+    if (cat === "Single Operation" && (isNaN(t) || t <= 0)) {
+        return alert("⚠️ Please enter a valid Observed Time (seconds).");
+    }
+
+    const smv = (cat === "Single Operation" && t > 0)
+        ? parseFloat((((t * (p / 100)) * (1 + (a / 100))) / 60).toFixed(4))
+        : 0;
+
+    const btn = document.getElementById("ytQuickSaveBtn");
+    const orig = btn.innerText;
+    btn.disabled = true;
+    btn.innerText = "⏳ Saving Instantly to Cloud...";
+
+    const newOp = { id: "op_" + Date.now(), name, file: url, smvPair: smv, shape: "", category: cat, status: "active" };
+
+    try {
+        const sent = await pushOpToCloud("add", newOp);
+        if (!sent) return;
+
+        // Update UI + local cache immediately
+        const updated = cloudOpsList.filter(r => String(r.name || "").trim().toLowerCase() !== name.toLowerCase());
+        updated.push(newOp);
+        try { localStorage.setItem(CLOUD_OPS_CACHE_KEY, JSON.stringify(updated)); } catch (e) {}
+        mergeAndRenderOperations(updated);
+
+        // Reset quick inputs
+        document.getElementById("ytQuickUrl").value = "";
+        document.getElementById("ytQuickName").value = "";
+        document.getElementById("ytQuickObs").value = "";
+        document.getElementById("ytQuickThumbWrap").style.display = "none";
+        ytQuickCalcPreview();
+
+        alert(`✅ "${name}" is now LIVE in the Cloud for all DSI users! No GitHub edit needed.`);
+    } catch (err) {
+        alert("❌ Cloud save failed: " + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerText = orig;
+    }
+};
+
+// --- UPGRADE EXISTING FULL FORM (WITH VECTOR SKETCH) TO SAVE TO CLOUD INSTANTLY TOO ---
+window.addOperation = async function() {
+    if (!checkAdminAuth()) return;
+    const n = document.getElementById("newOpName").value.trim();
+    const cat = document.getElementById("newOpCategory").value;
+    let f = document.getElementById("newFileName").value.trim();
+    if (!n || !f) return alert("Please provide an Operation Name and a Video Link.");
+
+    if (f.includes("ik.imagekit.io")) {
+        if (f.includes("?")) f = f.split("?")[0];
+        f = f + "?tr=orig-true";
+    }
+
+    let s = "", calc = 0;
+    if (cat === "Single Operation") {
+        const t = parseFloat(document.getElementById("obsTime").value);
+        if (isNaN(t) || t <= 0) return alert("Please enter a valid Observed Time for a Single Operation.");
+        const pRate = parseFloat(document.getElementById("perfRating").value) || 100;
+        const allow = parseFloat(document.getElementById("allowance").value) || 15;
+        calc = parseFloat((((t * (pRate / 100)) * (1 + (allow / 100))) / 60).toFixed(4));
+        s = typeof getCleanCanvasImage === "function" ? getCleanCanvasImage() : "";
+    }
+
+    const newOp = { id: "op_" + Date.now(), name: n, file: f, smvPair: calc, shape: s, category: cat, status: "active" };
+    const sent = await pushOpToCloud("add", newOp);
+    if (!sent) return;
+
+    const updated = cloudOpsList.filter(r => String(r.name || "").trim().toLowerCase() !== n.toLowerCase());
+    updated.push(newOp);
+    try { localStorage.setItem(CLOUD_OPS_CACHE_KEY, JSON.stringify(updated)); } catch (e) {}
+    mergeAndRenderOperations(updated);
+
+    document.getElementById("newOpName").value = "";
+    document.getElementById("newFileName").value = "";
+    document.getElementById("obsTime").value = "";
+    if (typeof clearCanvas === "function") clearCanvas();
+    alert(`✅ "${n}" saved instantly to Cloud! No GitHub copy-paste needed.`);
+};
+
+// --- UPGRADE DELETE OPERATION TO SYNC DELETIONS TO CLOUD FOR ALL USERS ---
+window.deleteOperation = async function() {
+    const select = document.getElementById("deleteSelect");
+    if (!select || select.selectedIndex <= 0) return alert("Please select an operation to delete.");
+    if (!checkAdminAuth()) return;
+
+    const idx = parseInt(select.options[select.selectedIndex].dataset.index);
+    const op = operations[idx];
+    if (!op) return;
+    if (!confirm(`Delete "${op.name}" for ALL users?`)) return;
+
+    const sent = await pushOpToCloud("delete", { name: op.name });
+    if (!sent) return;
+
+    const updated = cloudOpsList.filter(r => String(r.name || "").trim().toLowerCase() !== op.name.trim().toLowerCase());
+    updated.push({ id: "del_" + Date.now(), name: op.name, file: "", smvPair: 0, shape: "", category: "Single Operation", status: "deleted" });
+    try { localStorage.setItem(CLOUD_OPS_CACHE_KEY, JSON.stringify(updated)); } catch (e) {}
+    mergeAndRenderOperations(updated);
+
+    activeVideoIndex = -1;
+    const disp = document.getElementById("dropdownVideoDisplay");
+    if (disp) disp.innerHTML = "-- Choose Operation --";
+    const card = document.getElementById("smvCard");
+    if (card) card.style.display = "none";
+    alert(`✅ "${op.name}" removed from Cloud for all users.`);
+};
+
+// --- AUTO-LOAD INSTANT CACHE + FRESH CLOUD SYNC ON STARTUP ---
+window.addEventListener("load", () => {
+    injectQuickYouTubeBox();
+    // 1. Instant 0ms load from local cache
+    try {
+        const cached = JSON.parse(localStorage.getItem(CLOUD_OPS_CACHE_KEY) || "[]");
+        if (Array.isArray(cached) && cached.length > 0) {
+            mergeAndRenderOperations(cached);
+        } else {
+            mergeAndRenderOperations([]);
+        }
+    } catch (e) {
+        mergeAndRenderOperations([]);
+    }
+    // 2. Background sync fresh cloud operations (~1 sec)
+    syncCloudOperations(false);
+});
 </script>
 </body>
 </html>
