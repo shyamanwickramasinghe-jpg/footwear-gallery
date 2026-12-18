@@ -1,0 +1,2813 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plant Rate Portal | DSI Foottech</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --navy-header: #0B1E3D;
+      --dsi-red: #C8102E;
+      --dsi-red-hover: #A60D25;
+      --dsi-red-soft: rgba(200, 16, 46, 0.14);
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 9999px;
+
+      --transition: 0.18s ease;
+    }
+
+    /* Dark Theme (Default) */
+    [data-theme="dark"] {
+      --bg-page: #0D1321;
+      --bg-surface: #151E32;
+      --bg-surface-2: #1C2740;
+      --bg-input: #0F172A;
+      --bg-hover: rgba(255, 255, 255, 0.04);
+      --border: #263450;
+      --border-strong: #374A6D;
+
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+
+      --accent-blue: #3B82F6;
+      --accent-blue-soft: rgba(59, 130, 246, 0.16);
+      --success: #10B981;
+      --success-hover: #059669;
+      --success-soft: rgba(16, 185, 129, 0.15);
+      --warning: #F59E0B;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+      --shadow-modal: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Light Theme */
+    [data-theme="light"] {
+      --bg-page: #F1F5F9;
+      --bg-surface: #FFFFFF;
+      --bg-surface-2: #F8FAFC;
+      --bg-input: #FFFFFF;
+      --bg-hover: rgba(15, 23, 42, 0.03);
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+
+      --accent-blue: #2563EB;
+      --accent-blue-soft: rgba(37, 99, 235, 0.1);
+      --success: #059669;
+      --success-hover: #047857;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --warning: #D97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+      --danger: #DC2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+
+      --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.06);
+      --shadow-modal: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+
+    /* ==========================================================================
+       RESET & BASE
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ==========================================================================
+       TOP NAVIGATION BAR
+       ========================================================================== */
+    .topbar {
+      background-color: var(--navy-header);
+      color: #FFFFFF;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .topbar-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .dsi-badge {
+      background: #FFFFFF;
+      color: var(--dsi-red);
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: 0.06em;
+      padding: 0.25rem 0.65rem;
+      border-radius: var(--radius-sm);
+      border-left: 5px solid var(--dsi-red);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      line-height: 1.1;
+      user-select: none;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-text p {
+      margin: 0;
+      font-size: 0.76rem;
+      color: #94A3B8;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.48rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #F8FAFC;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94A3B8;
+      display: inline-block;
+    }
+    .sync-dot.connected { background: #10B981; box-shadow: 0 0 8px #10B981; }
+
+    /* ==========================================================================
+       MAIN CONTAINER & TABS
+       ========================================================================== */
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.8rem 1.25rem;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color var(--transition), border-color var(--transition);
+      margin-bottom: -1px;
+    }
+
+    .tab-btn:hover { color: var(--text-primary); }
+    .tab-btn.active {
+      color: var(--text-primary);
+      border-bottom-color: var(--dsi-red);
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: var(--radius-full);
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--dsi-red);
+      color: #FFFFFF;
+    }
+    .pill-badge.zero {
+      background: var(--bg-surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ==========================================================================
+       CARDS & LAYOUT GRIDS
+       ========================================================================== */
+    .plant-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .central-rates-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+      gap: 1.25rem;
+      align-items: start;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 1080px) {
+      .plant-grid, .central-rates-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 1.05rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-header p {
+      margin: 0.2rem 0 0;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .card-body { padding: 1.25rem; }
+
+    /* ==========================================================================
+       FORMS & INPUTS
+       ========================================================================== */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .field { margin-bottom: 1rem; }
+    .field:last-child { margin-bottom: 0; }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.38rem;
+    }
+
+    .req { color: var(--dsi-red); margin-left: 2px; }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px var(--accent-blue-soft);
+    }
+
+    .textarea { resize: vertical; min-height: 76px; }
+
+    .helper {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-top: 0.3rem;
+    }
+
+    /* ==========================================================================
+       PHOTO UPLOAD / CLIPBOARD PASTE ZONE
+       ========================================================================== */
+    .photo-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface-2);
+      padding: 1rem;
+      transition: border-color var(--transition), background var(--transition);
+      outline: none;
+    }
+
+    .photo-zone:focus, .photo-zone.dragover {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue-soft);
+    }
+
+    .photo-zone-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .photo-zone-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .photo-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .photo-thumb {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      cursor: zoom-in;
+      background: #000;
+    }
+
+    /* ==========================================================================
+       BUTTONS
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.58rem 1rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--dsi-red);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--dsi-red-hover); }
+
+    .btn-success {
+      background: var(--success);
+      color: #FFFFFF;
+    }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+
+    .btn-secondary {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--text-secondary);
+    }
+
+    .btn-danger-outline {
+      background: transparent;
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--danger-soft);
+    }
+
+    .btn-sm {
+      padding: 0.38rem 0.68rem;
+      font-size: 0.78rem;
+    }
+
+    .btn-icon {
+      padding: 0.38rem;
+      width: 32px;
+      height: 32px;
+    }
+
+    /* ==========================================================================
+       TABLES
+       ========================================================================== */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface-2);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      padding: 0.65rem 0.7rem;
+      background: var(--bg-surface-2);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.5rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 0.86rem;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-hover); }
+
+    tfoot td {
+      background: var(--bg-surface-2);
+      border-top: 2px solid var(--border-strong);
+      font-weight: 700;
+      padding: 0.7rem;
+    }
+
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; }
+
+    .cell-input {
+      width: 100%;
+      padding: 0.42rem 0.55rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 0.84rem;
+    }
+    .cell-input:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    /* ==========================================================================
+       STATUS BADGES & BANNERS
+       ========================================================================== */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.22rem 0.62rem;
+      border-radius: var(--radius-full);
+      font-size: 0.73rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-pending { background: var(--accent-blue-soft); color: var(--accent-blue); }
+    .badge-missing { background: var(--warning-soft); color: var(--warning); }
+    .badge-approved { background: var(--success-soft); color: var(--success); }
+    .badge-rejected { background: var(--danger-soft); color: var(--danger); }
+
+    .remarks-banner {
+      background: var(--warning-soft);
+      border-left: 4px solid var(--warning);
+      padding: 0.65rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .remarks-banner strong { color: var(--warning); }
+
+    /* ==========================================================================
+       EXCEL PASTE BOX
+       ========================================================================== */
+    .paste-box {
+      margin-top: 1.15rem;
+      padding: 1rem;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .paste-box h3 {
+      margin: 0 0 0.25rem;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       RATE SHEET CARDS (RIGHT COLUMN & APPROVAL QUEUE)
+       ========================================================================== */
+    .filter-bar {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .filter-bar > * { flex: 1; min-width: 120px; }
+
+    .sheet-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.95rem;
+      margin-bottom: 0.85rem;
+    }
+    .sheet-card:last-child { margin-bottom: 0; }
+
+    .sheet-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .sheet-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .sheet-meta {
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      margin-top: 0.15rem;
+    }
+
+    .sheet-stats {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      padding: 0.5rem 0.7rem;
+      background: var(--bg-surface);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin-bottom: 0.7rem;
+    }
+
+    .sheet-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+    }
+
+    /* ==========================================================================
+       CENTRAL IE TOP BAR & PIN LOCK SCREEN
+       ========================================================================== */
+    .central-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 0.95rem 1.25rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .stat-chip {
+      padding: 0.4rem 0.85rem;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .stat-chip span { color: var(--text-secondary); font-weight: 500; margin-right: 0.35rem; }
+
+    .pin-lock-card {
+      max-width: 440px;
+      margin: 3rem auto;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .pin-input {
+      text-align: center;
+      font-size: 1.35rem;
+      letter-spacing: 0.35em;
+      font-weight: 700;
+      max-width: 220px;
+      margin: 0.75rem auto;
+      display: block;
+    }
+
+    .queue-tabs {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .queue-tab {
+      padding: 0.42rem 0.85rem;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .queue-tab.active {
+      background: var(--dsi-red);
+      color: #FFFFFF;
+      border-color: var(--dsi-red);
+    }
+
+    /* ==========================================================================
+       MODALS, LIGHTBOX & TOASTS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-modal);
+      overflow: hidden;
+      animation: modalIn 0.16s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+
+    .modal-body { padding: 1.25rem; max-height: 70vh; overflow-y: auto; }
+    .modal-footer {
+      padding: 0.9rem 1.25rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+      background: var(--bg-surface-2);
+    }
+
+    .lightbox-img {
+      max-width: 92vw;
+      max-height: 86vh;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-modal);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-width: 360px;
+    }
+
+    .toast {
+      background: var(--navy-header);
+      color: #FFFFFF;
+      padding: 0.72rem 1rem;
+      border-radius: var(--radius-md);
+      border-left: 4px solid var(--accent-blue);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      font-size: 0.85rem;
+      font-weight: 500;
+      animation: toastIn 0.2s ease-out;
+    }
+    .toast.success { border-left-color: #10B981; }
+    .toast.warning { border-left-color: #F59E0B; }
+    .toast.error { border-left-color: #EF4444; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .hidden { display: none !important; }
+    .divider { height: 1px; background: var(--border); margin: 1rem 0; }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       TOP NAVIGATION BAR
+       ======================================================================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="dsi-badge">DSI</div>
+        <div class="brand-text">
+          <h1>DSI Foottech</h1>
+          <p>Plant Operation-Rate Portal — Industrial Engineering</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="nav-btn" id="btnOpenSync" title="Connect to a shared OneDrive JSON file">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncBtnLabel">Shared File Sync</span>
+        </button>
+        <button type="button" class="nav-btn" id="btnThemeToggle" title="Switch Dark / Light Mode">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Light Mode</span>
+        </button>
+        <a href="index.html" class="nav-btn" title="Back to Home">
+          ← Back to Home
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN PORTAL CONTAINER
+       ======================================================================== -->
+  <main class="container">
+    <div class="page-header">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="plant" role="tab" aria-selected="true">
+          Plant Requests
+        </button>
+        <button type="button" class="tab-btn" data-tab="central" role="tab" aria-selected="false">
+          Central IE Rate Approvals
+          <span class="pill-badge zero" id="pendingTabBadge">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         TAB 1: PLANT REQUESTS
+         ====================================================================== -->
+    <section id="tab-plant" class="tab-panel active">
+      <div class="plant-grid">
+
+        <!-- LEFT COLUMN: BUILD AN OPERATION RATE SHEET -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Build an Operation Rate Sheet</h2>
+              <p>Select plant &amp; operation type, enter style code, and add or paste operations from Excel.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="plantSelect">Plant <span class="req">*</span></label>
+                <select id="plantSelect" class="select">
+                  <option value="">Select plant</option>
+                  <option value="MP">MP</option>
+                  <option value="BP">BP</option>
+                  <option value="KP">KP</option>
+                  <option value="SP">SP</option>
+                  <option value="GP">GP</option>
+                  <option value="EPP">EPP</option>
+                  <option value="Bataduwa">Bataduwa</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="opTypeSelect">Operation Type <span class="req">*</span></label>
+                <select id="opTypeSelect" class="select">
+                  <option value="">Select operation type</option>
+                  <option value="Cutting">Cutting</option>
+                  <option value="Marking">Marking</option>
+                  <option value="Printing">Printing</option>
+                  <option value="Sewing">Sewing</option>
+                  <option value="Assembly">Assembly</option>
+                  <option value="Finishing">Finishing</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field hidden" id="customOpTypeWrap">
+              <label for="customOpTypeInput">Custom Operation Type <span class="req">*</span></label>
+              <input type="text" id="customOpTypeInput" class="input" placeholder="Enter custom operation type" />
+            </div>
+
+            <div class="field">
+              <label for="plantRemarks">Remarks for Central IE (optional)</label>
+              <textarea id="plantRemarks" class="textarea" placeholder="Mention any special rate review or amendment request for Central IE..."></textarea>
+              <div class="helper">Visible to Central IE during approval; excluded from contractor download.</div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="styleCodeInput">Item / Style Code <span class="req">*</span></label>
+                <input type="text" id="styleCodeInput" class="input" placeholder="e.g. ST-2045 / GENTS SANDAL" />
+              </div>
+
+              <div class="field">
+                <label for="rateUnitInput">Rate Sheet Unit <span class="req">*</span></label>
+                <input type="text" id="rateUnitInput" class="input" value="One pair" placeholder="One pair" />
+              </div>
+            </div>
+
+            <!-- STYLE PHOTO UPLOAD / PASTE ZONE -->
+            <div class="field">
+              <label>Item / Style Photo (optional)</label>
+              <div class="photo-zone" id="photoZone" tabindex="0">
+                <div class="photo-zone-inner">
+                  <div>
+                    <div style="font-size:0.84rem;font-weight:600;">Choose an image, drag it here, or click here &amp; press <kbd>Ctrl+V</kbd> to paste.</div>
+                    <div class="helper" style="margin-top:0.2rem;">Auto-compressed for fast saving. Excluded from Excel/CSV contractor downloads.</div>
+                    <div class="photo-zone-controls" style="margin-top:0.65rem;">
+                      <input type="file" id="photoFileInput" accept="image/*" class="hidden" />
+                      <button type="button" class="btn btn-secondary btn-sm" id="btnChoosePhoto">Choose Image</button>
+                      <button type="button" class="btn btn-danger-outline btn-sm hidden" id="btnRemovePhoto">Remove Photo</button>
+                    </div>
+                  </div>
+                  <div class="photo-preview-wrap hidden" id="photoPreviewWrap">
+                    <img id="photoPreviewImg" class="photo-thumb" alt="Style photo preview" title="Click to enlarge" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- OPERATIONS TABLE -->
+            <div class="field" style="margin-top:1.1rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                <label style="margin:0;">Operations List <span class="req">*</span></label>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnAddOpRow">+ Add Operation</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width:48px;" class="center">No.</th>
+                      <th style="min-width:220px;">Operation Description</th>
+                      <th style="width:140px;">Operation Type</th>
+                      <th style="width:110px;" class="num">SMV (min)</th>
+                      <th style="width:165px;" class="num">Amount (LKR)</th>
+                      <th style="width:52px;" class="center">Del</th>
+                    </tr>
+                  </thead>
+                  <tbody id="plantOpsTbody"></tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="3">Total (<span id="plantTotalOpsCount">0</span> operations)</td>
+                      <td class="num" id="plantTotalSmv">0.0000</td>
+                      <td class="num" id="plantTotalAmount">LKR 0.00</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            <!-- PASTE MANY OPERATIONS FROM EXCEL -->
+            <div class="paste-box">
+              <h3>Paste Many Operations (From Excel)</h3>
+              <p class="helper" style="margin:0 0 0.6rem;">
+                Copy Operation &amp; SMV columns from Excel and paste below. Supports 2-column (Operation + SMV), 3-column (Operation + Type + SMV), or full tables with headers like <em>Operation Description</em> and <em>New SMV</em>.
+              </p>
+              <textarea id="excelPasteArea" class="textarea" style="font-family:var(--font-mono);font-size:0.8rem;" placeholder="UPPER STRAP ZIGZAG	0.457&#10;UPPER EDGE STITCHING	0.473"></textarea>
+              <div style="margin-top:0.6rem;display:flex;gap:0.5rem;align-items:center;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnParsePaste">Add Pasted Rows</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnClearPaste">Clear Paste Box</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-primary" id="btnSubmitRequest">Create &amp; Submit Rate Request</button>
+              <button type="button" class="btn btn-secondary" id="btnClearSheet">Clear Sheet</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: SUBMITTED RATE SHEETS -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Submitted Rate Sheets</h2>
+              <p>Track approval status and download contractor-ready sheets once approved.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="filter-bar">
+              <select id="filterPlantSelect" class="select">
+                <option value="ALL">All Plants</option>
+                <option value="MP">MP</option>
+                <option value="BP">BP</option>
+                <option value="KP">KP</option>
+                <option value="SP">SP</option>
+                <option value="GP">GP</option>
+                <option value="EPP">EPP</option>
+                <option value="Bataduwa">Bataduwa</option>
+              </select>
+              <select id="filterStatusSelect" class="select">
+                <option value="ALL">All Statuses</option>
+                <option value="Pending Approval">Pending Approval</option>
+                <option value="Pending Rate">Pending Rate</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+              <input type="text" id="filterStyleSearch" class="input" placeholder="Search style code..." />
+            </div>
+
+            <div id="plantSheetsList"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 2: CENTRAL IE RATE APPROVALS
+         ====================================================================== -->
+    <section id="tab-central" class="tab-panel">
+
+      <!-- PIN LOCK VIEW -->
+      <div id="centralPinLock" class="card pin-lock-card">
+        <div style="font-size:2.2rem;margin-bottom:0.5rem;">🔒</div>
+        <h2 style="margin:0 0 0.35rem;">Central IE Access Required</h2>
+        <p class="helper" style="margin:0 0 1rem;">
+          Enter the Central IE PIN to manage master LKR/min rates and approve plant rate sheets.<br />
+          Default PIN: <strong>1234</strong>
+        </p>
+        <input type="password" id="pinUnlockInput" class="input pin-input" maxlength="12" placeholder="••••" />
+        <div style="margin-top:1rem;">
+          <button type="button" class="btn btn-primary" id="btnUnlockCentral">Unlock Central IE</button>
+        </div>
+      </div>
+
+      <!-- UNLOCKED CENTRAL IE WORKSPACE -->
+      <div id="centralWorkspace" class="hidden">
+        <div class="central-topbar">
+          <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+            <label for="reviewerNameInput" style="font-size:0.82rem;font-weight:600;white-space:nowrap;">Reviewer:</label>
+            <input type="text" id="reviewerNameInput" class="input" style="width:200px;padding:0.42rem 0.65rem;" placeholder="Central IE Officer" />
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-chip"><span>Pending:</span><strong id="statPending">0</strong></div>
+            <div class="stat-chip"><span>Approved:</span><strong id="statApproved">0</strong></div>
+            <div class="stat-chip"><span>Master Rates:</span><strong id="statRates">0</strong></div>
+          </div>
+
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnOpenChangePin">Change PIN</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnLockCentral">🔒 Lock Tab</button>
+          </div>
+        </div>
+
+        <!-- MASTER RATES MANAGEMENT -->
+        <div class="central-rates-grid">
+          <!-- LEFT: ADD / EDIT RATE FORM -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 id="rateFormTitle">Manage Master Operation Rates</h2>
+                <p>More specific plant &amp; operation rates automatically override broader defaults.</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <input type="hidden" id="editingRateId" value="" />
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="ratePlantSelect">Plant <span class="req">*</span></label>
+                  <select id="ratePlantSelect" class="select">
+                    <option value="All Plants">All Plants</option>
+                    <option value="MP">MP</option>
+                    <option value="BP">BP</option>
+                    <option value="KP">KP</option>
+                    <option value="SP">SP</option>
+                    <option value="GP">GP</option>
+                    <option value="EPP">EPP</option>
+                    <option value="Bataduwa">Bataduwa</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label for="rateOpTypeInput">Operation Type <span class="req">*</span></label>
+                  <input type="text" id="rateOpTypeInput" class="input" list="opTypeDatalist" placeholder="e.g. Sewing" />
+                  <datalist id="opTypeDatalist">
+                    <option value="Cutting"></option>
+                    <option value="Marking"></option>
+                    <option value="Printing"></option>
+                    <option value="Sewing"></option>
+                    <option value="Assembly"></option>
+                    <option value="Finishing"></option>
+                  </datalist>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="rateOpNameInput">Specific Operation Name (optional)</label>
+                <input type="text" id="rateOpNameInput" class="input" placeholder="Leave blank to apply to every operation in this type" />
+              </div>
+
+              <div class="field">
+                <label for="ratePerMinInput">Rate per Minute (LKR) <span class="req">*</span></label>
+                <input type="number" id="ratePerMinInput" class="input" step="0.01" min="0" placeholder="e.g. 3.25" />
+                <div class="helper">Example: 2.00 min × 3.25 = LKR 6.50</div>
+              </div>
+
+              <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:1rem;">
+                <button type="button" class="btn btn-primary" id="btnSaveMasterRate">Save Operation Rate</button>
+                <button type="button" class="btn btn-secondary" id="btnClearRateForm">Clear Fields</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: SAVED MASTER RATES TABLE -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Saved Master Operation Rates</h2>
+                <p>Priority: Plant+Operation → Plant+Type → All Plants+Operation → All Plants+Type</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="btnLoadSampleRates">Load Sample Rates</button>
+            </div>
+            <div class="card-body">
+              <div class="filter-bar">
+                <select id="filterMasterPlant" class="select">
+                  <option value="ALL">All Plants</option>
+                  <option value="All Plants">All Plants (Default)</option>
+                  <option value="MP">MP</option>
+                  <option value="BP">BP</option>
+                  <option value="KP">KP</option>
+                  <option value="SP">SP</option>
+                  <option value="GP">GP</option>
+                  <option value="EPP">EPP</option>
+                  <option value="Bataduwa">Bataduwa</option>
+                </select>
+                <input type="text" id="filterMasterSearch" class="input" placeholder="Search type or operation..." />
+              </div>
+
+              <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+                <table style="min-width:520px;">
+                  <thead>
+                    <tr>
+                      <th>Plant</th>
+                      <th>Operation Type</th>
+                      <th>Specific Operation</th>
+                      <th class="num">Rate/min (LKR)</th>
+                      <th class="center" style="width:105px;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="masterRatesTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RATE SHEETS APPROVAL QUEUE -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Rate Sheets Approval Queue</h2>
+              <p>Review operations, amend individual rates if needed, and approve to release contractor downloads.</p>
+            </div>
+            <div class="queue-tabs" id="queueFilterTabs">
+              <button type="button" class="queue-tab active" data-qfilter="PENDING">Pending (<span id="qCountPending">0</span>)</button>
+              <button type="button" class="queue-tab" data-qfilter="Approved">Approved</button>
+              <button type="button" class="queue-tab" data-qfilter="Rejected">Rejected</button>
+              <button type="button" class="queue-tab" data-qfilter="ALL">All</button>
+            </div>
+          </div>
+          <div class="card-body" id="approvalQueueList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       MODAL: AUTO-POPUP PENDING APPROVALS ALERT
+       ======================================================================== -->
+  <div class="modal-backdrop" id="pendingAlertModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🔔 Pending Rate Sheets Awaiting Approval</h3>
+        <button type="button" class="btn btn-secondary btn-icon" data-close="pendingAlertModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0;font-size:0.9rem;">
+          There <span id="alertVerb">are</span> <strong id="alertPendingCount">0</strong> rate sheet(s) waiting for Central IE review:
+        </p>
+        <div id="alertPendingList" style="display:flex;flex-direction:column;gap:0.45rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="pendingAlertModal">Close</button>
+        <button type="button" class="btn btn-primary" id="btnGoToCentralFromAlert">Review in Central IE Tab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: SHARED ONEDRIVE JSON FILE SYNC
+       ======================================================================== -->
+  <div class="modal-backdrop" id="syncModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>☁️ Shared Folder Sync (OneDrive JSON)</h3>
+        <button type="button" class="btn btn-secondary btn-icon" data-close="syncModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="helper" style="margin-top:0;font-size:0.84rem;">
+          Link a single shared JSON file (e.g. <code>dsi-rate-portal-data.json</code>) inside your synced OneDrive folder so all plants and Central IE share the same rates and requests.
+        </p>
+        <div class="sheet-stats" style="margin-top:0.85rem;">
+          <div><strong>Status:</strong> <span id="syncStatusText">Not linked (using local browser storage)</span></div>
+        </div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.85rem;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnLinkExistingFile">Open Shared JSON File</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCreateSharedFile">Create New Shared JSON</button>
+          <button type="button" class="btn btn-success btn-sm hidden" id="btnSyncNow">↻ Sync Now</button>
+        </div>
+
+        <div class="divider"></div>
+        <div style="font-size:0.84rem;font-weight:700;margin-bottom:0.5rem;">Universal Backup / Transfer (All Browsers)</div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson">Export JSON Backup</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnImportJson">Import JSON Backup</button>
+          <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="syncModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: CHANGE CENTRAL IE PIN
+       ======================================================================== -->
+  <div class="modal-backdrop" id="changePinModal">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <h3>Change Central IE PIN</h3>
+        <button type="button" class="btn btn-secondary btn-icon" data-close="changePinModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="currentPinInput">Current PIN</label>
+          <input type="password" id="currentPinInput" class="input" maxlength="12" />
+        </div>
+        <div class="field">
+          <label for="newPinInput">New PIN (min 4 characters)</label>
+          <input type="password" id="newPinInput" class="input" maxlength="12" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="changePinModal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btnSaveNewPin">Update PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: CONFIRMATION DIALOG (Replaces window.confirm)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Confirm Action</h3>
+        <button type="button" class="btn btn-secondary btn-icon" data-close="confirmModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="margin:0;font-size:0.9rem;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="confirmModal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: IMAGE LIGHTBOX
+       ======================================================================== -->
+  <div class="modal-backdrop" id="lightboxModal" style="cursor:zoom-out;">
+    <img id="lightboxImg" class="lightbox-img" alt="Enlarged style photo" />
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ======================================================================
+         STORAGE KEYS & STATE
+         ====================================================================== */
+      const STORAGE_KEY = "dsi_foottech_rate_portal_v1";
+      const DEFAULT_PIN = "1234";
+
+      const state = {
+        theme: "dark",
+        pin: DEFAULT_PIN,
+        reviewerName: "Central IE Officer",
+        rates: [],     // { id, plant, opType, opName, ratePerMin, updatedAt }
+        requests: [],  // { id, plant, opType, styleCode, unit, remarks, photoDataUrl, status, ops[], totalSmv, totalAmount, createdAt, approvedBy, approvedAt, reviewNote }
+        centralUnlocked: false,
+        queueFilter: "PENDING",
+        // Plant form draft
+        draftPhoto: "",
+        draftOps: [],
+        // File System Access API handle
+        fileHandle: null
+      };
+
+      let confirmCallback = null;
+
+      /* ======================================================================
+         UTILITIES
+         ====================================================================== */
+      const $ = (id) => document.getElementById(id);
+
+      function uid(prefix) {
+        return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+      }
+
+      function norm(str) {
+        return String(str || "").trim().toLowerCase().replace(/\s+/g, " ");
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function fmtLkr(val) {
+        const n = Number(val) || 0;
+        return "LKR " + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function fmtSmv(val) {
+        const n = Number(val) || 0;
+        return n.toFixed(4);
+      }
+
+      function fmtDate(iso) {
+        if (!iso) return "—";
+        try {
+          return new Date(iso).toLocaleString("en-GB", {
+            year: "numeric", month: "short", day: "2-digit",
+            hour: "2-digit", minute: "2-digit"
+          });
+        } catch (e) {
+          return iso;
+        }
+      }
+
+      function toast(message, type = "info") {
+        const container = $("toastContainer");
+        const el = document.createElement("div");
+        el.className = "toast " + type;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.25s ease";
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      }
+
+      function openModal(id) {
+        $(id).classList.add("open");
+      }
+
+      function closeModal(id) {
+        $(id).classList.remove("open");
+      }
+
+      function askConfirm(title, message, onConfirm) {
+        $("confirmTitle").textContent = title;
+        $("confirmMessage").textContent = message;
+        confirmCallback = onConfirm;
+        openModal("confirmModal");
+      }
+
+      /* ======================================================================
+         PERSISTENCE (localStorage + Optional Shared OneDrive JSON)
+         ====================================================================== */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state.theme = parsed.theme === "light" ? "light" : "dark";
+            state.pin = parsed.pin || DEFAULT_PIN;
+            state.reviewerName = parsed.reviewerName || "Central IE Officer";
+            state.rates = Array.isArray(parsed.rates) ? parsed.rates : [];
+            state.requests = Array.isArray(parsed.requests) ? parsed.requests : [];
+          }
+        } catch (err) {
+          console.error("Failed to load localStorage:", err);
+        }
+      }
+
+      function saveState(autoWriteFile = true) {
+        const payload = {
+          version: 1,
+          updatedAt: new Date().toISOString(),
+          theme: state.theme,
+          pin: state.pin,
+          reviewerName: state.reviewerName,
+          rates: state.rates,
+          requests: state.requests
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          toast("Storage limit reached. Consider removing older photos.", "warning");
+        }
+        if (autoWriteFile && state.fileHandle) {
+          writeSharedFile(payload).catch(() => {});
+        }
+      }
+
+      async function writeSharedFile(payload) {
+        if (!state.fileHandle) return;
+        const writable = await state.fileHandle.createWritable();
+        await writable.write(JSON.stringify(payload, null, 2));
+        await writable.close();
+      }
+
+      async function syncWithSharedFile(showToast = true) {
+        if (!state.fileHandle) return;
+        try {
+          const file = await state.fileHandle.getFile();
+          const text = await file.text();
+          if (text.trim()) {
+            const remote = JSON.parse(text);
+            if (Array.isArray(remote.rates)) state.rates = remote.rates;
+            if (Array.isArray(remote.requests)) state.requests = remote.requests;
+            if (remote.pin) state.pin = remote.pin;
+          }
+          saveState(true);
+          renderAll();
+          if (showToast) toast("Synced with shared OneDrive JSON file.", "success");
+        } catch (err) {
+          toast("Could not sync shared file: " + err.message, "error");
+        }
+      }
+
+      function updateSyncUI() {
+        const dot = $("syncDot");
+        const label = $("syncBtnLabel");
+        const status = $("syncStatusText");
+        const syncNow = $("btnSyncNow");
+        if (state.fileHandle) {
+          dot.classList.add("connected");
+          label.textContent = "Synced: " + state.fileHandle.name;
+          status.textContent = "Linked to " + state.fileHandle.name;
+          syncNow.classList.remove("hidden");
+        } else {
+          dot.classList.remove("connected");
+          label.textContent = "Shared File Sync";
+          status.textContent = "Not linked (using local browser storage)";
+          syncNow.classList.add("hidden");
+        }
+      }
+
+      /* ======================================================================
+         MASTER RATE MATCHING ENGINE (STRICT 4-LEVEL PRIORITY)
+         ====================================================================== */
+      function findMatchingRate(plant, opType, opName) {
+        const p = norm(plant);
+        const t = norm(opType);
+        const o = norm(opName);
+        if (!p && !t && !o) return null;
+
+        // 1. Exact Plant + Exact Operation Name
+        if (o) {
+          const r1 = state.rates.find(r => norm(r.plant) === p && norm(r.opName) === o && norm(r.opName) !== "");
+          if (r1) return Number(r1.ratePerMin);
+        }
+        // 2. Exact Plant + Exact Operation Type (blank operation name)
+        if (t) {
+          const r2 = state.rates.find(r => norm(r.plant) === p && norm(r.opType) === t && norm(r.opName) === "");
+          if (r2) return Number(r2.ratePerMin);
+        }
+        // 3. All Plants + Exact Operation Name
+        if (o) {
+          const r3 = state.rates.find(r => norm(r.plant) === "all plants" && norm(r.opName) === o && norm(r.opName) !== "");
+          if (r3) return Number(r3.ratePerMin);
+        }
+        // 4. All Plants + Exact Operation Type (blank operation name)
+        if (t) {
+          const r4 = state.rates.find(r => norm(r.plant) === "all plants" && norm(r.opType) === t && norm(r.opName) === "");
+          if (r4) return Number(r4.ratePerMin);
+        }
+        return null;
+      }
+
+      /* Recalculate unmatched/pending rows in pending requests when Master Rates change */
+      function recalcPendingRequestsFromMaster() {
+        let updated = 0;
+        state.requests.forEach(req => {
+          if (req.status !== "Pending Approval" && req.status !== "Pending Rate") return;
+          let missingAny = false;
+          let totalSmv = 0;
+          let totalAmount = 0;
+          req.ops.forEach(op => {
+            if (op.ratePerMin === null || op.ratePerMin === "" || isNaN(op.ratePerMin) || Number(op.ratePerMin) <= 0) {
+              const matched = findMatchingRate(req.plant, op.opType || req.opType, op.desc);
+              if (matched !== null) {
+                op.ratePerMin = matched;
+                updated++;
+              }
+            }
+            const smv = Number(op.smv) || 0;
+            const rate = op.ratePerMin !== null && op.ratePerMin !== "" ? Number(op.ratePerMin) : null;
+            totalSmv += smv;
+            if (rate !== null && rate > 0) {
+              op.amount = +(smv * rate).toFixed(2);
+              totalAmount += op.amount;
+            } else {
+              op.amount = null;
+              missingAny = true;
+            }
+          });
+          req.totalSmv = +totalSmv.toFixed(4);
+          req.totalAmount = +totalAmount.toFixed(2);
+          req.status = missingAny ? "Pending Rate" : "Pending Approval";
+        });
+        return updated;
+      }
+
+      /* ======================================================================
+         THEME MANAGEMENT
+         ====================================================================== */
+      function applyTheme() {
+        document.documentElement.setAttribute("data-theme", state.theme);
+        if (state.theme === "dark") {
+          $("themeIcon").textContent = "☀️";
+          $("themeLabel").textContent = "Light Mode";
+        } else {
+          $("themeIcon").textContent = "🌙";
+          $("themeLabel").textContent = "Dark Mode";
+        }
+      }
+
+      /* ======================================================================
+         IMAGE COMPRESSION (MAX 600PX JPEG VIA CANVAS)
+         ====================================================================== */
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("Could not read image"));
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("Invalid image file"));
+            img.onload = () => {
+              const maxDim = 600;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL("image/jpeg", 0.78));
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function setDraftPhoto(dataUrl) {
+        state.draftPhoto = dataUrl || "";
+        if (state.draftPhoto) {
+          $("photoPreviewImg").src = state.draftPhoto;
+          $("photoPreviewWrap").classList.remove("hidden");
+          $("btnRemovePhoto").classList.remove("hidden");
+        } else {
+          $("photoPreviewImg").src = "";
+          $("photoPreviewWrap").classList.add("hidden");
+          $("btnRemovePhoto").classList.add("hidden");
+          $("photoFileInput").value = "";
+        }
+      }
+
+      /* ======================================================================
+         TAB 1: PLANT REQUESTS — OPERATIONS TABLE & EXCEL PARSER
+         ====================================================================== */
+      function getSelectedOpType() {
+        const sel = $("opTypeSelect").value;
+        if (sel === "Other") return $("customOpTypeInput").value.trim();
+        return sel;
+      }
+
+      function addDraftOpRow(desc = "", opType = "", smv = "") {
+        state.draftOps.push({
+          id: uid("op"),
+          desc: desc,
+          opType: opType || getSelectedOpType(),
+          smv: smv
+        });
+      }
+
+      function renderPlantOpsTable() {
+        const tbody = $("plantOpsTbody");
+        const plant = $("plantSelect").value;
+        const defaultType = getSelectedOpType();
+        let totalSmv = 0;
+        let totalAmount = 0;
+
+        if (state.draftOps.length === 0) {
+          addDraftOpRow("", defaultType, "");
+        }
+
+        tbody.innerHTML = "";
+        state.draftOps.forEach((row, idx) => {
+          const effType = row.opType || defaultType;
+          const smvNum = parseFloat(row.smv);
+          const validSmv = !isNaN(smvNum) && smvNum > 0;
+          const matchedRate = (plant && (effType || row.desc.trim()))
+            ? findMatchingRate(plant, effType, row.desc)
+            : null;
+
+          let amountCell = `<span class="badge badge-missing">Pending Central IE rate</span>`;
+          if (!row.desc.trim() && !validSmv) {
+            amountCell = `<span style="color:var(--text-muted);font-size:0.8rem;">Enter operation</span>`;
+          } else if (validSmv && matchedRate !== null) {
+            const amt = +(smvNum * matchedRate).toFixed(2);
+            totalAmount += amt;
+            amountCell = `<strong>${fmtLkr(amt)}</strong>`;
+          }
+          if (validSmv) totalSmv += smvNum;
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td class="center" style="color:var(--text-secondary);font-weight:600;">${idx + 1}</td>
+            <td>
+              <input type="text" class="cell-input op-desc" data-idx="${idx}" value="${escapeHtml(row.desc)}" placeholder="Operation description" />
+            </td>
+            <td>
+              <input type="text" class="cell-input op-type" data-idx="${idx}" value="${escapeHtml(row.opType)}" placeholder="${escapeHtml(defaultType || 'Uses selected')}" />
+            </td>
+            <td>
+              <input type="number" class="cell-input num op-smv" data-idx="${idx}" step="0.0001" min="0" value="${escapeHtml(row.smv)}" placeholder="0.0000" />
+            </td>
+            <td class="num">${amountCell}</td>
+            <td class="center">
+              <button type="button" class="btn btn-secondary btn-icon op-del" data-idx="${idx}" title="Remove row">✕</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        const filledCount = state.draftOps.filter(r => r.desc.trim() || parseFloat(r.smv) > 0).length;
+        $("plantTotalOpsCount").textContent = filledCount;
+        $("plantTotalSmv").textContent = fmtSmv(totalSmv);
+        $("plantTotalAmount").textContent = fmtLkr(totalAmount);
+      }
+
+      /* Smart Excel Paste Parser */
+      function parseExcelPaste(rawText) {
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (!lines.length) return [];
+
+        const defaultType = getSelectedOpType();
+        const parsed = [];
+
+        // Detect header row (e.g. "Operation Description" and "New SMV" or "SMV")
+        let descCol = -1;
+        let smvCol = -1;
+        let typeCol = -1;
+        let startIdx = 0;
+
+        const firstCols = lines[0].split(/\t/).map(c => norm(c));
+        if (firstCols.length >= 2) {
+          const dIdx = firstCols.findIndex(c => c.includes("operation") && !c.includes("type") && !c.includes("no"));
+          const sIdx = firstCols.findIndex(c => c === "new smv" || c === "smv" || c.includes("smv"));
+          const tIdx = firstCols.findIndex(c => c.includes("type") || c.includes("section") || c.includes("dept"));
+          if (dIdx !== -1 && sIdx !== -1) {
+            descCol = dIdx;
+            smvCol = sIdx;
+            typeCol = tIdx;
+            startIdx = 1;
+          }
+        }
+
+        for (let i = startIdx; i < lines.length; i++) {
+          const line = lines[i];
+          let cols = line.split(/\t/).map(c => c.trim());
+          if (cols.length === 1) {
+            // Try multi-space split (2+ spaces)
+            cols = line.split(/\s{2,}/).map(c => c.trim());
+          }
+          if (cols.length === 1) {
+            // Fallback: trailing number separated by single space
+            const m = line.match(/^(.+?)\s+(\d+(?:\.\d+)?)$/);
+            if (m) cols = [m[1].trim(), m[2].trim()];
+          }
+
+          if (descCol !== -1 && smvCol !== -1) {
+            const desc = cols[descCol] || "";
+            const smv = parseFloat((cols[smvCol] || "").replace(/,/g, ""));
+            const typ = typeCol !== -1 ? (cols[typeCol] || defaultType) : defaultType;
+            if (desc && !isNaN(smv) && smv > 0) {
+              parsed.push({ desc, opType: typ, smv: smv.toString() });
+            }
+          } else if (cols.length >= 3) {
+            // 3-column: Operation | Type | SMV (or No. | Operation | SMV)
+            const lastNum = parseFloat(cols[cols.length - 1].replace(/,/g, ""));
+            if (!isNaN(lastNum) && lastNum > 0) {
+              const firstIsNo = /^\d+\.?$/.test(cols[0]);
+              if (firstIsNo) {
+                parsed.push({ desc: cols[1], opType: defaultType, smv: lastNum.toString() });
+              } else {
+                parsed.push({ desc: cols[0], opType: cols[1] || defaultType, smv: lastNum.toString() });
+              }
+            }
+          } else if (cols.length === 2) {
+            const smv = parseFloat(cols[1].replace(/,/g, ""));
+            if (cols[0] && !isNaN(smv) && smv > 0) {
+              parsed.push({ desc: cols[0], opType: defaultType, smv: smv.toString() });
+            }
+          }
+        }
+        return parsed;
+      }
+
+      /* ======================================================================
+         SUBMIT PLANT RATE REQUEST
+         ====================================================================== */
+      function submitPlantRequest() {
+        const plant = $("plantSelect").value;
+        const opType = getSelectedOpType();
+        const styleCode = $("styleCodeInput").value.trim();
+        const unit = $("rateUnitInput").value.trim() || "One pair";
+        const remarks = $("plantRemarks").value.trim();
+
+        if (!plant) return toast("Please select a Plant.", "error");
+        if (!opType) return toast("Please select or enter an Operation Type.", "error");
+        if (!styleCode) return toast("Please enter an Item / Style Code.", "error");
+
+        const validOps = state.draftOps
+          .filter(r => r.desc.trim() && !isNaN(parseFloat(r.smv)) && parseFloat(r.smv) > 0)
+          .map(r => {
+            const effType = r.opType.trim() || opType;
+            const smv = parseFloat(r.smv);
+            const matchedRate = findMatchingRate(plant, effType, r.desc.trim());
+            const amount = matchedRate !== null ? +(smv * matchedRate).toFixed(2) : null;
+            return {
+              id: uid("rop"),
+              desc: r.desc.trim(),
+              opType: effType,
+              smv: +smv.toFixed(4),
+              ratePerMin: matchedRate,
+              amount: amount
+            };
+          });
+
+        if (validOps.length === 0) {
+          return toast("Add at least one operation with a description and SMV > 0.", "error");
+        }
+
+        const missingAny = validOps.some(o => o.ratePerMin === null);
+        const totalSmv = +validOps.reduce((s, o) => s + o.smv, 0).toFixed(4);
+        const totalAmount = +validOps.reduce((s, o) => s + (o.amount || 0), 0).toFixed(2);
+
+        const newReq = {
+          id: uid("req"),
+          plant,
+          opType,
+          styleCode,
+          unit,
+          remarks,
+          photoDataUrl: state.draftPhoto,
+          status: missingAny ? "Pending Rate" : "Pending Approval",
+          ops: validOps,
+          totalSmv,
+          totalAmount,
+          createdAt: new Date().toISOString(),
+          approvedBy: "",
+          approvedAt: "",
+          reviewNote: ""
+        };
+
+        state.requests.unshift(newReq);
+        saveState();
+        clearPlantForm(false);
+        renderAll();
+        toast(`Rate request "${styleCode}" submitted for Central IE approval.`, "success");
+        showPendingAlertIfAny();
+      }
+
+      function clearPlantForm(showMsg = true) {
+        $("plantSelect").value = "";
+        $("opTypeSelect").value = "";
+        $("customOpTypeInput").value = "";
+        $("customOpTypeWrap").classList.add("hidden");
+        $("plantRemarks").value = "";
+        $("styleCodeInput").value = "";
+        $("rateUnitInput").value = "One pair";
+        $("excelPasteArea").value = "";
+        setDraftPhoto("");
+        state.draftOps = [];
+        addDraftOpRow("", "", "");
+        renderPlantOpsTable();
+        if (showMsg) toast("Form cleared.", "info");
+      }
+
+      /* ======================================================================
+         CONTRACTOR DOWNLOADS (EXCEL .XLS & CSV — APPROVED ONLY)
+         ====================================================================== */
+      function downloadContractorExcel(req) {
+        if (req.status !== "Approved") return;
+        const rowsHtml = req.ops.map((op, i) => `
+          <tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td style="text-align:left;">${escapeHtml(op.desc)}</td>
+            <td style="text-align:right;">${(op.amount || 0).toFixed(2)}</td>
+          </tr>
+        `).join("");
+
+        const html = `
+          <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+          <head><meta charset="UTF-8" /></head>
+          <body>
+            <table border="1" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt;">
+              <colgroup>
+                <col style="width:110px;" />
+                <col style="width:340px;" />
+                <col style="width:190px;" />
+              </colgroup>
+              <tr>
+                <th colspan="3" style="background:#0f2342;color:#FFFFFF;font-size:13pt;font-weight:bold;text-align:center;padding:8px;">
+                  DSI FOOTTECH — APPROVED CONTRACTOR OPERATION RATE SHEET
+                </th>
+              </tr>
+              <tr>
+                <td style="font-weight:bold;">Style Code</td>
+                <td style="text-align:left;">${escapeHtml(req.styleCode)}</td>
+                <td style="text-align:left;"><b>Plant:</b> ${escapeHtml(req.plant)}</td>
+              </tr>
+              <tr>
+                <td style="font-weight:bold;">Operation Type</td>
+                <td style="text-align:left;">${escapeHtml(req.opType)}</td>
+                <td style="text-align:left;"><b>Unit:</b> ${escapeHtml(req.unit)}</td>
+              </tr>
+              <tr>
+                <td style="font-weight:bold;">Approved By</td>
+                <td style="text-align:left;">${escapeHtml(req.approvedBy || "Central IE Officer")}</td>
+                <td style="text-align:left;"><b>Approved Date:</b> ${escapeHtml(fmtDate(req.approvedAt))}</td>
+              </tr>
+              <tr>
+                <td colspan="3" style="height:12px;"></td>
+              </tr>
+              <tr style="background:#e2e8f0;font-weight:bold;">
+                <th style="text-align:center;">No.</th>
+                <th style="text-align:left;">Operation Description</th>
+                <th style="text-align:right;">Amount (LKR)</th>
+              </tr>
+              ${rowsHtml}
+              <tr style="background:#F1F5F9;font-weight:bold;">
+                <td colspan="2" style="text-align:left;">TOTAL</td>
+                <td style="text-align:right;">${req.totalAmount.toFixed(2)}</td>
+              </tr>
+            </table>
+          </body>
+          </html>
+        `;
+        triggerDownload(html, `DSI_RateSheet_${req.plant}_${req.styleCode.replace(/[^a-zA-Z0-9_-]/g, "_")}.xls`, "application/vnd.ms-excel");
+        toast("Contractor Excel (.xls) downloaded (SMV excluded).", "success");
+      }
+
+      function downloadContractorCsv(req) {
+        if (req.status !== "Approved") return;
+        const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const lines = [
+          ["DSI FOOTTECH - APPROVED CONTRACTOR OPERATION RATE SHEET"].map(csvEsc).join(","),
+          ["Style Code", req.styleCode, "Plant: " + req.plant].map(csvEsc).join(","),
+          ["Operation Type", req.opType, "Unit: " + req.unit].map(csvEsc).join(","),
+          ["Approved By", req.approvedBy || "Central IE Officer", "Approved Date: " + fmtDate(req.approvedAt)].map(csvEsc).join(","),
+          "",
+          ["No.", "Operation Description", "Amount (LKR)"].map(csvEsc).join(",")
+        ];
+        req.ops.forEach((op, i) => {
+          lines.push([i + 1, op.desc, (op.amount || 0).toFixed(2)].map(csvEsc).join(","));
+        });
+        lines.push(["TOTAL", "", req.totalAmount.toFixed(2)].map(csvEsc).join(","));
+
+        triggerDownload("\uFEFF" + lines.join("\r\n"), `DSI_RateSheet_${req.plant}_${req.styleCode.replace(/[^a-zA-Z0-9_-]/g, "_")}.csv`, "text/csv;charset=utf-8");
+        toast("Contractor CSV downloaded (SMV excluded).", "success");
+      }
+
+      function triggerDownload(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      /* ======================================================================
+         RENDER: SUBMITTED RATE SHEETS (PLANT TAB)
+         ====================================================================== */
+      function statusBadgeHtml(status) {
+        if (status === "Approved") return `<span class="badge badge-approved">✓ Approved</span>`;
+        if (status === "Pending Rate") return `<span class="badge badge-missing">⏳ Pending Rate</span>`;
+        if (status === "Rejected") return `<span class="badge badge-rejected">✕ Rejected</span>`;
+        return `<span class="badge badge-pending">● Pending Approval</span>`;
+      }
+
+      function renderPlantSheetsList() {
+        const container = $("plantSheetsList");
+        const fPlant = $("filterPlantSelect").value;
+        const fStatus = $("filterStatusSelect").value;
+        const fSearch = norm($("filterStyleSearch").value);
+
+        const filtered = state.requests.filter(r => {
+          if (fPlant !== "ALL" && r.plant !== fPlant) return false;
+          if (fStatus !== "ALL" && r.status !== fStatus) return false;
+          if (fSearch && !norm(r.styleCode).includes(fSearch)) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="empty-state">No rate sheets match the current filter.</div>`;
+          return;
+        }
+
+        container.innerHTML = "";
+        filtered.forEach(req => {
+          const isApproved = req.status === "Approved";
+          const card = document.createElement("div");
+          card.className = "sheet-card";
+
+          const opsRows = req.ops.map((op, i) => `
+            <tr>
+              <td class="center">${i + 1}</td>
+              <td>${escapeHtml(op.desc)}</td>
+              <td class="num">${op.smv.toFixed(4)}</td>
+              <td class="num">${op.amount !== null ? fmtLkr(op.amount) : '<span class="badge badge-missing">Pending rate</span>'}</td>
+            </tr>
+          `).join("");
+
+          card.innerHTML = `
+            <div class="sheet-card-top">
+              <div style="display:flex;gap:0.75rem;align-items:flex-start;">
+                ${req.photoDataUrl ? `<img src="${req.photoDataUrl}" class="photo-thumb js-lightbox" alt="Style photo" />` : ""}
+                <div>
+                  <h3 class="sheet-title">${escapeHtml(req.styleCode)}</h3>
+                  <div class="sheet-meta">${escapeHtml(req.plant)} • ${escapeHtml(req.opType)} • ${escapeHtml(req.unit)}</div>
+                  <div class="sheet-meta">Submitted: ${fmtDate(req.createdAt)}</div>
+                </div>
+              </div>
+              <div>${statusBadgeHtml(req.status)}</div>
+            </div>
+
+            <div class="sheet-stats">
+              <div><strong>Ops:</strong> ${req.ops.length}</div>
+              <div><strong>Total SMV:</strong> ${fmtSmv(req.totalSmv)} min</div>
+              <div><strong>Total:</strong> ${fmtLkr(req.totalAmount)}</div>
+            </div>
+
+            ${req.reviewNote ? `<div class="helper" style="margin-bottom:0.65rem;"><strong>Central IE Note:</strong> ${escapeHtml(req.reviewNote)}</div>` : ""}
+
+            <details style="margin-bottom:0.75rem;">
+              <summary style="cursor:pointer;font-size:0.8rem;font-weight:600;color:var(--accent-blue);">View operation breakdown (${req.ops.length})</summary>
+              <div class="table-wrap" style="margin-top:0.5rem;">
+                <table style="min-width:340px;">
+                  <thead>
+                    <tr><th class="center" style="width:40px;">#</th><th>Operation</th><th class="num">SMV</th><th class="num">Amount (LKR)</th></tr>
+                  </thead>
+                  <tbody>${opsRows}</tbody>
+                </table>
+              </div>
+            </details>
+
+            <div class="sheet-actions">
+              ${isApproved ? `
+                <button type="button" class="btn btn-success btn-sm js-dl-xls" data-id="${req.id}">⬇ Download Excel (.xls)</button>
+                <button type="button" class="btn btn-secondary btn-sm js-dl-csv" data-id="${req.id}">⬇ Download CSV (.csv)</button>
+              ` : `
+                <button type="button" class="btn btn-secondary btn-sm" disabled>🔒 Locked until Central IE approves</button>
+              `}
+            </div>
+            ${isApproved ? `<div class="helper" style="margin-top:0.45rem;">Contractor sheet excludes SMV, per-minute rates &amp; internal remarks.</div>` : ""}
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      /* ======================================================================
+         TAB 2: CENTRAL IE — MASTER RATES & APPROVAL QUEUE
+         ====================================================================== */
+      function renderCentralUI() {
+        const pendingCount = state.requests.filter(r => r.status === "Pending Approval" || r.status === "Pending Rate").length;
+        const approvedCount = state.requests.filter(r => r.status === "Approved").length;
+
+        // Update tab badge
+        const badge = $("pendingTabBadge");
+        badge.textContent = pendingCount;
+        badge.classList.toggle("zero", pendingCount === 0);
+
+        $("statPending").textContent = pendingCount;
+        $("statApproved").textContent = approvedCount;
+        $("statRates").textContent = state.rates.length;
+        $("qCountPending").textContent = pendingCount;
+        $("reviewerNameInput").value = state.reviewerName;
+
+        if (state.centralUnlocked) {
+          $("centralPinLock").classList.add("hidden");
+          $("centralWorkspace").classList.remove("hidden");
+        } else {
+          $("centralPinLock").classList.remove("hidden");
+          $("centralWorkspace").classList.add("hidden");
+        }
+
+        renderMasterRatesTable();
+        renderApprovalQueue();
+      }
+
+      function renderMasterRatesTable() {
+        const tbody = $("masterRatesTbody");
+        const fPlant = $("filterMasterPlant").value;
+        const fSearch = norm($("filterMasterSearch").value);
+
+        $("btnLoadSampleRates").classList.toggle("hidden", state.rates.length > 0);
+
+        const filtered = state.rates.filter(r => {
+          if (fPlant !== "ALL" && r.plant !== fPlant) return false;
+          if (fSearch && !norm(r.opType).includes(fSearch) && !norm(r.opName).includes(fSearch)) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="center" style="padding:1.5rem;color:var(--text-muted);">No master operation rates saved yet.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = "";
+        filtered.forEach(r => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${escapeHtml(r.plant)}</strong></td>
+            <td>${escapeHtml(r.opType)}</td>
+            <td>${r.opName ? escapeHtml(r.opName) : '<span style="color:var(--text-muted);font-style:italic;">All in type</span>'}</td>
+            <td class="num"><strong>${Number(r.ratePerMin).toFixed(2)}</strong></td>
+            <td class="center">
+              <button type="button" class="btn btn-secondary btn-sm js-edit-rate" data-id="${r.id}">Edit</button>
+              <button type="button" class="btn btn-danger-outline btn-sm js-del-rate" data-id="${r.id}">✕</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function saveMasterRate(plant, opType, opName, ratePerMin, editId = "") {
+        const p = plant.trim();
+        const t = opType.trim();
+        const o = opName.trim();
+        const rate = parseFloat(ratePerMin);
+
+        if (!p || !t) return toast("Plant and Operation Type are required.", "error");
+        if (isNaN(rate) || rate <= 0) return toast("Enter a valid LKR per minute rate > 0.", "error");
+
+        if (editId) {
+          const idx = state.rates.findIndex(r => r.id === editId);
+          if (idx !== -1) {
+            state.rates[idx] = { ...state.rates[idx], plant: p, opType: t, opName: o, ratePerMin: +rate.toFixed(2), updatedAt: new Date().toISOString() };
+          }
+        } else {
+          // Overwrite if exact same scope exists
+          const existing = state.rates.find(r => norm(r.plant) === norm(p) && norm(r.opType) === norm(t) && norm(r.opName) === norm(o));
+          if (existing) {
+            existing.ratePerMin = +rate.toFixed(2);
+            existing.updatedAt = new Date().toISOString();
+          } else {
+            state.rates.push({
+              id: uid("rate"),
+              plant: p,
+              opType: t,
+              opName: o,
+              ratePerMin: +rate.toFixed(2),
+              updatedAt: new Date().toISOString()
+            });
+          }
+        }
+
+        recalcPendingRequestsFromMaster();
+        saveState();
+        renderAll();
+        toast("Master operation rate saved.", "success");
+      }
+
+      function renderApprovalQueue() {
+        const container = $("approvalQueueList");
+        const filtered = state.requests.filter(r => {
+          if (state.queueFilter === "PENDING") return r.status === "Pending Approval" || r.status === "Pending Rate";
+          if (state.queueFilter === "ALL") return true;
+          return r.status === state.queueFilter;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="empty-state">No rate sheets in this queue.</div>`;
+          return;
+        }
+
+        container.innerHTML = "";
+        filtered.forEach(req => {
+          const card = document.createElement("div");
+          card.className = "sheet-card";
+          card.style.marginBottom = "1.1rem";
+
+          const opsRows = req.ops.map((op, i) => {
+            const masterMatch = findMatchingRate(req.plant, op.opType || req.opType, op.desc);
+            const hasRate = op.ratePerMin !== null && op.ratePerMin !== "" && Number(op.ratePerMin) > 0;
+            const isAmended = hasRate && (masterMatch === null || Number(op.ratePerMin) !== Number(masterMatch));
+            const amt = hasRate ? +(op.smv * Number(op.ratePerMin)).toFixed(2) : null;
+
+            return `
+              <tr>
+                <td class="center">${i + 1}</td>
+                <td>${escapeHtml(op.desc)}</td>
+                <td>${escapeHtml(op.opType || req.opType)}</td>
+                <td class="num">${op.smv.toFixed(4)}</td>
+                <td class="num" style="width:130px;">
+                  <input type="number" step="0.01" min="0" class="cell-input num js-q-rate"
+                    data-req-id="${req.id}" data-op-idx="${i}"
+                    value="${hasRate ? Number(op.ratePerMin).toFixed(2) : ''}"
+                    placeholder="Enter LKR/min" />
+                </td>
+                <td class="num js-q-amt" data-req-id="${req.id}" data-op-idx="${i}">
+                  ${amt !== null ? `<strong>${fmtLkr(amt)}</strong>` : '<span class="badge badge-missing">Missing rate</span>'}
+                </td>
+                <td class="center" style="width:130px;">
+                  ${(!hasRate || isAmended) ? `<button type="button" class="btn btn-secondary btn-sm js-save-row-master" data-req-id="${req.id}" data-op-idx="${i}">+ Save to Master</button>` : '<span style="color:var(--text-muted);font-size:0.76rem;">Matched</span>'}
+                </td>
+              </tr>
+            `;
+          }).join("");
+
+          card.innerHTML = `
+            <div class="sheet-card-top">
+              <div style="display:flex;gap:0.85rem;align-items:flex-start;">
+                ${req.photoDataUrl ? `<img src="${req.photoDataUrl}" class="photo-thumb js-lightbox" alt="Style photo" />` : ""}
+                <div>
+                  <h3 class="sheet-title">${escapeHtml(req.styleCode)}</h3>
+                  <div class="sheet-meta"><strong>${escapeHtml(req.plant)}</strong> • ${escapeHtml(req.opType)} • Unit: ${escapeHtml(req.unit)}</div>
+                  <div class="sheet-meta">Submitted: ${fmtDate(req.createdAt)} ${req.approvedAt ? `• Approved: ${fmtDate(req.approvedAt)} by ${escapeHtml(req.approvedBy)}` : ""}</div>
+                </div>
+              </div>
+              <div>${statusBadgeHtml(req.status)}</div>
+            </div>
+
+            ${req.remarks ? `<div class="remarks-banner"><strong>Plant Remarks:</strong> ${escapeHtml(req.remarks)}</div>` : ""}
+
+            <div class="table-wrap" style="margin-bottom:0.85rem;">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="center" style="width:45px;">No.</th>
+                    <th>Operation Description</th>
+                    <th>Type</th>
+                    <th class="num">SMV (min)</th>
+                    <th class="num">Rate/min (LKR)</th>
+                    <th class="num">Amount (LKR)</th>
+                    <th class="center">Master Rate</th>
+                  </tr>
+                </thead>
+                <tbody>${opsRows}</tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="3">Total (${req.ops.length} operations)</td>
+                    <td class="num">${fmtSmv(req.totalSmv)}</td>
+                    <td></td>
+                    <td class="num js-q-total" data-req-id="${req.id}">${fmtLkr(req.totalAmount)}</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div class="field" style="margin-bottom:0.85rem;">
+              <label>Central IE Review Note (optional)</label>
+              <input type="text" class="input js-q-note" data-req-id="${req.id}" value="${escapeHtml(req.reviewNote || '')}" placeholder="Optional note visible to plant IE..." />
+            </div>
+
+            <div class="sheet-actions">
+              <button type="button" class="btn btn-success btn-sm js-approve-req" data-id="${req.id}">✓ Approve &amp; Release Sheet</button>
+              <button type="button" class="btn btn-secondary btn-sm js-save-amend" data-id="${req.id}">Save Rate Amendments</button>
+              <button type="button" class="btn btn-danger-outline btn-sm js-reject-req" data-id="${req.id}">Reject Request</button>
+              <button type="button" class="btn btn-secondary btn-sm js-delete-req" data-id="${req.id}" style="margin-left:auto;">Delete</button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      /* ======================================================================
+         AUTO-POPUP PENDING NOTIFICATION
+         ====================================================================== */
+      function showPendingAlertIfAny() {
+        const pending = state.requests.filter(r => r.status === "Pending Approval" || r.status === "Pending Rate");
+        if (pending.length === 0) return;
+
+        $("alertVerb").textContent = pending.length === 1 ? "is" : "are";
+        $("alertPendingCount").textContent = pending.length;
+        $("alertPendingList").innerHTML = pending.map(r => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0.75rem;background:var(--bg-surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:0.84rem;">
+            <div><strong>${escapeHtml(r.styleCode)}</strong> <span style="color:var(--text-secondary);">(${escapeHtml(r.plant)} • ${escapeHtml(r.opType)})</span></div>
+            ${statusBadgeHtml(r.status)}
+          </div>
+        `).join("");
+        openModal("pendingAlertModal");
+      }
+
+      /* ======================================================================
+         TAB SWITCHING & RENDER ALL
+         ====================================================================== */
+      function switchTab(tabName) {
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        $("tab-" + tabName).classList.add("active");
+        if (tabName === "central" && !state.centralUnlocked) {
+          setTimeout(() => $("pinUnlockInput").focus(), 50);
+        }
+      }
+
+      function renderAll() {
+        applyTheme();
+        updateSyncUI();
+        renderPlantOpsTable();
+        renderPlantSheetsList();
+        renderCentralUI();
+      }
+
+      /* ======================================================================
+         EVENT LISTENERS
+         ====================================================================== */
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+
+        // Theme toggle
+        $("btnThemeToggle").addEventListener("click", () => {
+          state.theme = state.theme === "dark" ? "light" : "dark";
+          saveState(false);
+          applyTheme();
+        });
+
+        // Close modal buttons
+        document.querySelectorAll("[data-close]").forEach(btn => {
+          btn.addEventListener("click", () => closeModal(btn.dataset.close));
+        });
+
+        // Confirm modal OK
+        $("btnConfirmOk").addEventListener("click", () => {
+          closeModal("confirmModal");
+          if (typeof confirmCallback === "function") {
+            const fn = confirmCallback;
+            confirmCallback = null;
+            fn();
+          }
+        });
+
+        // Lightbox
+        document.addEventListener("click", (e) => {
+          if (e.target.classList.contains("js-lightbox") || e.target.id === "photoPreviewImg") {
+            if (e.target.src) {
+              $("lightboxImg").src = e.target.src;
+              openModal("lightboxModal");
+            }
+          }
+        });
+        $("lightboxModal").addEventListener("click", () => closeModal("lightboxModal"));
+
+        // Pending Alert Modal -> Central IE
+        $("btnGoToCentralFromAlert").addEventListener("click", () => {
+          closeModal("pendingAlertModal");
+          switchTab("central");
+        });
+
+        // Plant form selectors
+        $("plantSelect").addEventListener("change", renderPlantOpsTable);
+        $("opTypeSelect").addEventListener("change", () => {
+          const isOther = $("opTypeSelect").value === "Other";
+          $("customOpTypeWrap").classList.toggle("hidden", !isOther);
+          renderPlantOpsTable();
+        });
+        $("customOpTypeInput").addEventListener("input", renderPlantOpsTable);
+
+        // Photo upload, drag/drop, Ctrl+V paste
+        $("btnChoosePhoto").addEventListener("click", () => $("photoFileInput").click());
+        $("photoFileInput").addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            const dataUrl = await compressImageFile(file);
+            setDraftPhoto(dataUrl);
+            toast("Style photo attached.", "success");
+          } catch (err) {
+            toast(err.message, "error");
+          }
+        });
+        $("btnRemovePhoto").addEventListener("click", () => setDraftPhoto(""));
+
+        const pZone = $("photoZone");
+        pZone.addEventListener("dragover", (e) => { e.preventDefault(); pZone.classList.add("dragover"); });
+        pZone.addEventListener("dragleave", () => pZone.classList.remove("dragover"));
+        pZone.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          pZone.classList.remove("dragover");
+          const file = e.dataTransfer.files[0];
+          if (file && file.type.startsWith("image/")) {
+            try {
+              setDraftPhoto(await compressImageFile(file));
+              toast("Style photo dropped & attached.", "success");
+            } catch (err) { toast(err.message, "error"); }
+          }
+        });
+        pZone.addEventListener("paste", async (e) => {
+          const items = (e.clipboardData || window.clipboardData).items;
+          for (let i = 0; i < items.length; i++) {
+            if (items[i].type.indexOf("image") !== -1) {
+              e.preventDefault();
+              const blob = items[i].getAsFile();
+              try {
+                setDraftPhoto(await compressImageFile(blob));
+                toast("Style photo pasted from clipboard.", "success");
+              } catch (err) { toast(err.message, "error"); }
+              return;
+            }
+          }
+        });
+
+        // Plant Operations table edits
+        $("btnAddOpRow").addEventListener("click", () => {
+          addDraftOpRow("", getSelectedOpType(), "");
+          renderPlantOpsTable();
+        });
+
+        $("plantOpsTbody").addEventListener("input", (e) => {
+          const idx = parseInt(e.target.dataset.idx, 10);
+          if (isNaN(idx) || !state.draftOps[idx]) return;
+          if (e.target.classList.contains("op-desc")) state.draftOps[idx].desc = e.target.value;
+          if (e.target.classList.contains("op-type")) state.draftOps[idx].opType = e.target.value;
+          if (e.target.classList.contains("op-smv")) state.draftOps[idx].smv = e.target.value;
+
+          // Update live totals and row amount without losing input focus
+          const plant = $("plantSelect").value;
+          const defaultType = getSelectedOpType();
+          const row = state.draftOps[idx];
+          const effType = row.opType || defaultType;
+          const smvNum = parseFloat(row.smv);
+          const validSmv = !isNaN(smvNum) && smvNum > 0;
+          const matchedRate = (plant && (effType || row.desc.trim()))
+            ? findMatchingRate(plant, effType, row.desc)
+            : null;
+
+          const tr = e.target.closest("tr");
+          const amtTd = tr.children[4];
+          if (!row.desc.trim() && !validSmv) {
+            amtTd.innerHTML = `<span style="color:var(--text-muted);font-size:0.8rem;">Enter operation</span>`;
+          } else if (validSmv && matchedRate !== null) {
+            amtTd.innerHTML = `<strong>${fmtLkr(smvNum * matchedRate)}</strong>`;
+          } else {
+            amtTd.innerHTML = `<span class="badge badge-missing">Pending Central IE rate</span>`;
+          }
+
+          let tSmv = 0, tAmt = 0, count = 0;
+          state.draftOps.forEach(r => {
+            const s = parseFloat(r.smv);
+            if (r.desc.trim() || (!isNaN(s) && s > 0)) count++;
+            if (!isNaN(s) && s > 0) {
+              tSmv += s;
+              const mr = (plant && ((r.opType || defaultType) || r.desc.trim()))
+                ? findMatchingRate(plant, r.opType || defaultType, r.desc)
+                : null;
+              if (mr !== null) tAmt += +(s * mr).toFixed(2);
+            }
+          });
+          $("plantTotalOpsCount").textContent = count;
+          $("plantTotalSmv").textContent = fmtSmv(tSmv);
+          $("plantTotalAmount").textContent = fmtLkr(tAmt);
+        });
+
+        $("plantOpsTbody").addEventListener("click", (e) => {
+          const delBtn = e.target.closest(".op-del");
+          if (!delBtn) return;
+          const idx = parseInt(delBtn.dataset.idx, 10);
+          state.draftOps.splice(idx, 1);
+          renderPlantOpsTable();
+        });
+
+        // Excel Paste
+        $("btnParsePaste").addEventListener("click", () => {
+          const text = $("excelPasteArea").value;
+          const rows = parseExcelPaste(text);
+          if (!rows.length) {
+            return toast("No valid Operation & SMV rows detected. Check format.", "warning");
+          }
+          // Remove initial blank placeholder row if empty
+          if (state.draftOps.length === 1 && !state.draftOps[0].desc.trim() && !state.draftOps[0].smv) {
+            state.draftOps = [];
+          }
+          rows.forEach(r => addDraftOpRow(r.desc, r.opType, r.smv));
+          $("excelPasteArea").value = "";
+          renderPlantOpsTable();
+          toast(`Added ${rows.length} operation row(s) from Excel.`, "success");
+        });
+        $("btnClearPaste").addEventListener("click", () => { $("excelPasteArea").value = ""; });
+
+        // Submit & Clear Plant Sheet
+        $("btnSubmitRequest").addEventListener("click", submitPlantRequest);
+        $("btnClearSheet").addEventListener("click", () => clearPlantForm(true));
+
+        // Plant Sheets Filters & Downloads
+        $("filterPlantSelect").addEventListener("change", renderPlantSheetsList);
+        $("filterStatusSelect").addEventListener("change", renderPlantSheetsList);
+        $("filterStyleSearch").addEventListener("input", renderPlantSheetsList);
+
+        $("plantSheetsList").addEventListener("click", (e) => {
+          const xls = e.target.closest(".js-dl-xls");
+          if (xls) {
+            const req = state.requests.find(r => r.id === xls.dataset.id);
+            if (req) downloadContractorExcel(req);
+          }
+          const csv = e.target.closest(".js-dl-csv");
+          if (csv) {
+            const req = state.requests.find(r => r.id === csv.dataset.id);
+            if (req) downloadContractorCsv(req);
+          }
+        });
+
+        // Central IE PIN Unlock / Lock / Change
+        const tryUnlock = () => {
+          const entered = $("pinUnlockInput").value.trim();
+          if (entered === state.pin) {
+            state.centralUnlocked = true;
+            $("pinUnlockInput").value = "";
+            renderCentralUI();
+            toast("Central IE unlocked.", "success");
+          } else {
+            toast("Incorrect PIN. Please try again.", "error");
+          }
+        };
+        $("btnUnlockCentral").addEventListener("click", tryUnlock);
+        $("pinUnlockInput").addEventListener("keydown", (e) => { if (e.key === "Enter") tryUnlock(); });
+
+        $("btnLockCentral").addEventListener("click", () => {
+          state.centralUnlocked = false;
+          renderCentralUI();
+          toast("Central IE tab locked.", "info");
+        });
+
+        $("reviewerNameInput").addEventListener("change", (e) => {
+          state.reviewerName = e.target.value.trim() || "Central IE Officer";
+          saveState(false);
+        });
+
+        $("btnOpenChangePin").addEventListener("click", () => {
+          $("currentPinInput").value = "";
+          $("newPinInput").value = "";
+          openModal("changePinModal");
+        });
+
+        $("btnSaveNewPin").addEventListener("click", () => {
+          const cur = $("currentPinInput").value.trim();
+          const nxt = $("newPinInput").value.trim();
+          if (cur !== state.pin) return toast("Current PIN is incorrect.", "error");
+          if (nxt.length < 4) return toast("New PIN must be at least 4 characters.", "error");
+          state.pin = nxt;
+          saveState();
+          closeModal("changePinModal");
+          toast("Central IE PIN updated.", "success");
+        });
+
+        // Master Rates Form
+        $("btnSaveMasterRate").addEventListener("click", () => {
+          saveMasterRate(
+            $("ratePlantSelect").value,
+            $("rateOpTypeInput").value,
+            $("rateOpNameInput").value,
+            $("ratePerMinInput").value,
+            $("editingRateId").value
+          );
+          $("editingRateId").value = "";
+          $("rateFormTitle").textContent = "Manage Master Operation Rates";
+          $("rateOpNameInput").value = "";
+          $("ratePerMinInput").value = "";
+        });
+
+        $("btnClearRateForm").addEventListener("click", () => {
+          $("editingRateId").value = "";
+          $("rateFormTitle").textContent = "Manage Master Operation Rates";
+          $("ratePlantSelect").value = "All Plants";
+          $("rateOpTypeInput").value = "";
+          $("rateOpNameInput").value = "";
+          $("ratePerMinInput").value = "";
+        });
+
+        $("btnLoadSampleRates").addEventListener("click", () => {
+          const samples = [
+            { plant: "All Plants", opType: "Cutting", opName: "", ratePerMin: 2.80 },
+            { plant: "All Plants", opType: "Marking", opName: "", ratePerMin: 2.50 },
+            { plant: "All Plants", opType: "Printing", opName: "", ratePerMin: 3.00 },
+            { plant: "All Plants", opType: "Sewing", opName: "", ratePerMin: 3.25 },
+            { plant: "All Plants", opType: "Assembly", opName: "", ratePerMin: 3.10 },
+            { plant: "All Plants", opType: "Finishing", opName: "", ratePerMin: 2.75 }
+          ];
+          samples.forEach(s => state.rates.push({ id: uid("rate"), ...s, updatedAt: new Date().toISOString() }));
+          recalcPendingRequestsFromMaster();
+          saveState();
+          renderAll();
+          toast("Sample master rates loaded.", "success");
+        });
+
+        $("filterMasterPlant").addEventListener("change", renderMasterRatesTable);
+        $("filterMasterSearch").addEventListener("input", renderMasterRatesTable);
+
+        $("masterRatesTbody").addEventListener("click", (e) => {
+          const editBtn = e.target.closest(".js-edit-rate");
+          if (editBtn) {
+            const r = state.rates.find(x => x.id === editBtn.dataset.id);
+            if (!r) return;
+            $("editingRateId").value = r.id;
+            $("rateFormTitle").textContent = "Edit Master Operation Rate";
+            $("ratePlantSelect").value = r.plant;
+            $("rateOpTypeInput").value = r.opType;
+            $("rateOpNameInput").value = r.opName;
+            $("ratePerMinInput").value = r.ratePerMin;
+            $("ratePerMinInput").focus();
+          }
+          const delBtn = e.target.closest(".js-del-rate");
+          if (delBtn) {
+            askConfirm("Delete Master Rate", "Remove this saved master operation rate?", () => {
+              state.rates = state.rates.filter(x => x.id !== delBtn.dataset.id);
+              saveState();
+              renderAll();
+              toast("Master rate deleted.", "info");
+            });
+          }
+        });
+
+        // Approval Queue Filters & Actions
+        $("queueFilterTabs").addEventListener("click", (e) => {
+          const tab = e.target.closest(".queue-tab");
+          if (!tab) return;
+          state.queueFilter = tab.dataset.qfilter;
+          document.querySelectorAll(".queue-tab").forEach(t => t.classList.toggle("active", t === tab));
+          renderApprovalQueue();
+        });
+
+        $("approvalQueueList").addEventListener("input", (e) => {
+          if (e.target.classList.contains("js-q-rate")) {
+            const req = state.requests.find(r => r.id === e.target.dataset.reqId);
+            const opIdx = parseInt(e.target.dataset.opIdx, 10);
+            if (!req || !req.ops[opIdx]) return;
+            const val = parseFloat(e.target.value);
+            req.ops[opIdx].ratePerMin = (!isNaN(val) && val > 0) ? val : null;
+            req.ops[opIdx].amount = req.ops[opIdx].ratePerMin !== null
+              ? +(req.ops[opIdx].smv * req.ops[opIdx].ratePerMin).toFixed(2)
+              : null;
+            req.totalAmount = +req.ops.reduce((s, o) => s + (o.amount || 0), 0).toFixed(2);
+
+            const amtCell = e.target.closest("tr").querySelector(".js-q-amt");
+            amtCell.innerHTML = req.ops[opIdx].amount !== null
+              ? `<strong>${fmtLkr(req.ops[opIdx].amount)}</strong>`
+              : `<span class="badge badge-missing">Missing rate</span>`;
+            const totCell = e.target.closest("table").querySelector(".js-q-total");
+            totCell.textContent = fmtLkr(req.totalAmount);
+          }
+          if (e.target.classList.contains("js-q-note")) {
+            const req = state.requests.find(r => r.id === e.target.dataset.reqId);
+            if (req) req.reviewNote = e.target.value;
+          }
+        });
+
+        $("approvalQueueList").addEventListener("click", (e) => {
+          // Quick + Save to Master
+          const saveRowBtn = e.target.closest(".js-save-row-master");
+          if (saveRowBtn) {
+            const req = state.requests.find(r => r.id === saveRowBtn.dataset.reqId);
+            const op = req && req.ops[parseInt(saveRowBtn.dataset.opIdx, 10)];
+            if (!op || !op.ratePerMin || op.ratePerMin <= 0) {
+              return toast("Enter a valid Rate/min (LKR) in that row first.", "warning");
+            }
+            saveMasterRate(req.plant, op.opType || req.opType, op.desc, op.ratePerMin);
+            return;
+          }
+
+          // Save Rate Amendments
+          const amendBtn = e.target.closest(".js-save-amend");
+          if (amendBtn) {
+            const req = state.requests.find(r => r.id === amendBtn.dataset.id);
+            if (!req) return;
+            const missingAny = req.ops.some(o => !o.ratePerMin || o.ratePerMin <= 0);
+            if (req.status === "Pending Rate" && !missingAny) req.status = "Pending Approval";
+            saveState();
+            renderAll();
+            toast(`Amendments saved for "${req.styleCode}".`, "success");
+            return;
+          }
+
+          // Approve & Release
+          const appBtn = e.target.closest(".js-approve-req");
+          if (appBtn) {
+            const req = state.requests.find(r => r.id === appBtn.dataset.id);
+            if (!req) return;
+            const missingAny = req.ops.some(o => !o.ratePerMin || o.ratePerMin <= 0);
+            if (missingAny) {
+              return toast("All operations must have a Rate/min > 0 before approving.", "error");
+            }
+            req.status = "Approved";
+            req.approvedBy = state.reviewerName || "Central IE Officer";
+            req.approvedAt = new Date().toISOString();
+            saveState();
+            renderAll();
+            toast(`"${req.styleCode}" approved! Contractor download is now unlocked.`, "success");
+            return;
+          }
+
+          // Reject
+          const rejBtn = e.target.closest(".js-reject-req");
+          if (rejBtn) {
+            const req = state.requests.find(r => r.id === rejBtn.dataset.id);
+            if (!req) return;
+            askConfirm("Reject Rate Request", `Reject rate sheet "${req.styleCode}" for ${req.plant}?`, () => {
+              req.status = "Rejected";
+              saveState();
+              renderAll();
+              toast(`"${req.styleCode}" marked as Rejected.`, "warning");
+            });
+            return;
+          }
+
+          // Delete
+          const delBtn = e.target.closest(".js-delete-req");
+          if (delBtn) {
+            const req = state.requests.find(r => r.id === delBtn.dataset.id);
+            if (!req) return;
+            askConfirm("Delete Rate Sheet", `Permanently delete "${req.styleCode}"?`, () => {
+              state.requests = state.requests.filter(r => r.id !== req.id);
+              saveState();
+              renderAll();
+              toast("Rate sheet deleted.", "info");
+            });
+          }
+        });
+
+        // Shared OneDrive File Sync Modal
+        $("btnOpenSync").addEventListener("click", () => openModal("syncModal"));
+
+        $("btnLinkExistingFile").addEventListener("click", async () => {
+          if (!window.showOpenFilePicker) {
+            return toast("Your browser doesn't support direct folder sync. Use Export/Import JSON below.", "warning");
+          }
+          try {
+            const [handle] = await window.showOpenFilePicker({
+              types: [{ description: "JSON Data File", accept: { "application/json": [".json"] } }]
+            });
+            state.fileHandle = handle;
+            updateSyncUI();
+            await syncWithSharedFile(true);
+            closeModal("syncModal");
+          } catch (err) {
+            if (err.name !== "AbortError") toast("Could not open file: " + err.message, "error");
+          }
+        });
+
+        $("btnCreateSharedFile").addEventListener("click", async () => {
+          if (!window.showSaveFilePicker) {
+            return toast("Your browser doesn't support direct folder sync. Use Export JSON below.", "warning");
+          }
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: "dsi-rate-portal-data.json",
+              types: [{ description: "JSON Data File", accept: { "application/json": [".json"] } }]
+            });
+            state.fileHandle = handle;
+            saveState(true);
+            updateSyncUI();
+            toast("Shared OneDrive JSON file created & linked.", "success");
+            closeModal("syncModal");
+          } catch (err) {
+            if (err.name !== "AbortError") toast("Could not create file: " + err.message, "error");
+          }
+        });
+
+        $("btnSyncNow").addEventListener("click", () => syncWithSharedFile(true));
+
+        $("btnExportJson").addEventListener("click", () => {
+          const payload = {
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            pin: state.pin,
+            rates: state.rates,
+            requests: state.requests
+          };
+          triggerDownload(JSON.stringify(payload, null, 2), "dsi-rate-portal-backup.json", "application/json");
+          toast("JSON backup exported.", "success");
+        });
+
+        $("btnImportJson").addEventListener("click", () => $("importJsonInput").click());
+        $("importJsonInput").addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const data = JSON.parse(ev.target.result);
+              if (Array.isArray(data.rates)) state.rates = data.rates;
+              if (Array.isArray(data.requests)) state.requests = data.requests;
+              if (data.pin) state.pin = data.pin;
+              saveState();
+              renderAll();
+              closeModal("syncModal");
+              toast("JSON backup imported successfully.", "success");
+            } catch (err) {
+              toast("Invalid JSON backup file.", "error");
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = "";
+        });
+      }
+
+      /* ======================================================================
+         INIT
+         ====================================================================== */
+      loadState();
+      addDraftOpRow("", "", "");
+      bindEvents();
+      renderAll();
+      showPendingAlertIfAny();
+    })();
+  </script>
+</body>
+</html>
