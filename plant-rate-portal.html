@@ -14,7 +14,6 @@
       --navy-header: #0b1f3a;
       --dsi-red: #e11d48;
       --dsi-red-hover: #be123c;
-      --dsi-red-soft: rgba(225, 29, 72, 0.14);
       --radius-sm: 6px;
       --radius-md: 10px;
       --radius-lg: 14px;
@@ -89,7 +88,7 @@
     .divider { height: 1px; background: var(--border); margin: 1.1rem 0; }
 
     /* ==========================================================================
-       GUARANTEED-VISIBLE DSI LOGO BADGE
+       CRISP HTML/CSS DSI LOGO BADGE
        ========================================================================== */
     .dsi-logo-badge {
       display: inline-flex;
@@ -104,18 +103,11 @@
       font-family: Georgia, "Times New Roman", serif;
       font-weight: 900;
       font-size: 26px;
-      letter-spacing: 2px;
+      letter-spacing: 2.5px;
       line-height: 1;
       user-select: none;
-      overflow: hidden;
       flex-shrink: 0;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-    }
-    .dsi-logo-badge img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
     }
 
     /* ==========================================================================
@@ -127,7 +119,7 @@
       align-items: center;
       justify-content: center;
       padding: 1.5rem;
-      background: radial-gradient(circle at top, rgba(11, 31, 58, 0.6), var(--bg-page) 65%);
+      background: radial-gradient(circle at top, rgba(11, 31, 58, 0.65), var(--bg-page) 65%);
     }
     .login-card {
       width: 100%;
@@ -159,7 +151,7 @@
       margin-bottom: 1rem;
     }
     .pin-input-wrap { position: relative; display: flex; align-items: center; }
-    .pin-input-wrap .input { padding-right: 2.5rem; }
+    .pin-input-wrap .input, .pin-input-wrap .cell-input { padding-right: 2.4rem; }
     .pin-eye-btn {
       position: absolute;
       right: 6px;
@@ -167,8 +159,8 @@
       border: none;
       color: var(--text-secondary);
       cursor: pointer;
-      padding: 0.25rem 0.4rem;
-      font-size: 1rem;
+      padding: 0.2rem 0.38rem;
+      font-size: 0.95rem;
       line-height: 1;
     }
     .pin-eye-btn:hover { color: var(--text-primary); }
@@ -266,16 +258,17 @@
       font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background var(--transition), border-color var(--transition);
+      transition: background var(--transition), border-color var(--transition), opacity var(--transition);
     }
-    .nav-btn:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.32); }
+    .nav-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.32); }
+    .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; display: inline-block; }
     .sync-dot.connected { background: #10b981; box-shadow: 0 0 8px #10b981; }
 
     /* ==========================================================================
-       MAIN CONTAINER, TABS & LAYOUT
+       MAIN LAYOUT & CARDS
        ========================================================================== */
-    .container { max-width: 1480px; margin: 0 auto; padding: 1.25rem; }
+    .container { max-width: 1480px; margin: 0 auto; padding: 1.25rem 1.25rem 5rem; }
     .page-header {
       display: flex;
       align-items: flex-end;
@@ -398,7 +391,7 @@
       transition: all var(--transition);
       white-space: nowrap;
     }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--dsi-red); color: #ffffff; }
     .btn-primary:hover:not(:disabled) { background: var(--dsi-red-hover); }
     .btn-success { background: var(--success); color: #ffffff; }
@@ -440,7 +433,7 @@
       border-radius: var(--radius-md);
       background: var(--bg-surface-2);
     }
-    table { width: 100%; border-collapse: collapse; min-width: 580px; }
+    table { width: 100%; border-collapse: collapse; min-width: 560px; }
     th {
       text-align: left;
       font-size: 0.73rem;
@@ -506,7 +499,7 @@
     }
     .paste-box h3 { margin: 0 0 0.2rem; font-size: 0.9rem; font-weight: 700; }
 
-    .filter-bar { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-bottom: 0.95rem; }
+    .filter-bar { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
     .filter-bar > * { flex: 1; min-width: 120px; }
 
     .sheet-card {
@@ -544,12 +537,12 @@
 
     .queue-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
     .queue-tab {
-      padding: 0.4rem 0.82rem;
+      padding: 0.38rem 0.78rem;
       border-radius: var(--radius-full);
       border: 1px solid var(--border);
       background: var(--bg-surface-2);
       color: var(--text-secondary);
-      font-size: 0.79rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -595,18 +588,18 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.72);
+      background: rgba(2, 6, 23, 0.74);
       backdrop-filter: blur(3px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 1rem;
-      z-index: 100;
+      z-index: 120;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
@@ -621,7 +614,7 @@
       justify-content: space-between;
     }
     .modal-header h3 { margin: 0; font-size: 1rem; font-weight: 700; }
-    .modal-body { padding: 1.25rem; max-height: 72vh; overflow-y: auto; }
+    .modal-body { padding: 1.25rem; max-height: 74vh; overflow-y: auto; }
     .modal-footer {
       padding: 0.85rem 1.25rem;
       border-top: 1px solid var(--border);
@@ -639,38 +632,168 @@
     }
     .toast-container {
       position: fixed;
-      bottom: 1.25rem;
+      bottom: 5.2rem;
       right: 1.25rem;
       z-index: 200;
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
-      max-width: 360px;
+      max-width: 380px;
     }
     .toast {
       background: var(--navy-header);
       color: #ffffff;
-      padding: 0.72rem 1rem;
+      padding: 0.7rem 0.95rem;
       border-radius: var(--radius-md);
       border-left: 4px solid var(--accent-blue);
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
       font-size: 0.84rem;
       font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
     }
     .toast.success { border-left-color: #10b981; }
     .toast.warning { border-left-color: #f59e0b; }
     .toast.error { border-left-color: #ef4444; }
+    .toast-undo-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: var(--radius-sm);
+      padding: 0.24rem 0.55rem;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .toast-undo-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+    /* ==========================================================================
+       FLOATING BUILT-IN SMART CHATBOT (DSI IE ASSISTANT)
+       ========================================================================== */
+    .chat-fab {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 110;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.72rem 1.15rem;
+      border-radius: var(--radius-full);
+      background: var(--dsi-red);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(225, 29, 72, 0.45);
+      transition: transform var(--transition), background var(--transition);
+    }
+    .chat-fab:hover { background: var(--dsi-red-hover); transform: translateY(-2px); }
+
+    .chat-drawer {
+      position: fixed;
+      bottom: 4.8rem;
+      right: 1.25rem;
+      width: 390px;
+      max-width: calc(100vw - 2rem);
+      height: 530px;
+      max-height: calc(100vh - 6.5rem);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-modal);
+      z-index: 115;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-drawer.open { display: flex; }
+    .chat-header {
+      background: var(--navy-header);
+      color: #ffffff;
+      padding: 0.85rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .chat-header-title { display: flex; align-items: center; gap: 0.55rem; }
+    .chat-header-title h3 { margin: 0; font-size: 0.94rem; font-weight: 700; }
+    .chat-header-title p { margin: 0; font-size: 0.72rem; color: #94a3b8; }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      background: var(--bg-page);
+    }
+    .chat-msg {
+      max-width: 88%;
+      padding: 0.62rem 0.82rem;
+      border-radius: var(--radius-md);
+      font-size: 0.83rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .chat-msg.bot {
+      align-self: flex-start;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-bottom-left-radius: 3px;
+    }
+    .chat-msg.user {
+      align-self: flex-end;
+      background: var(--dsi-red);
+      color: #ffffff;
+      border-bottom-right-radius: 3px;
+    }
+    .chat-chips {
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      gap: 0.38rem;
+      flex-wrap: wrap;
+      background: var(--bg-surface-2);
+      border-top: 1px solid var(--border);
+    }
+    .chat-chip {
+      padding: 0.26rem 0.62rem;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .chat-chip:hover { background: var(--accent-blue-soft); border-color: var(--accent-blue); color: var(--accent-blue); }
+    .chat-input-row {
+      padding: 0.65rem 0.75rem;
+      display: flex;
+      gap: 0.45rem;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+    }
+    .chat-input-row .input { padding: 0.48rem 0.7rem; font-size: 0.84rem; }
   </style>
 </head>
 <body>
 
   <!-- ========================================================================
-       FULL-SCREEN LOGIN VIEW
+       1. FULL-SCREEN LOGIN VIEW
        ======================================================================== -->
   <section id="loginScreen" class="login-screen">
     <div class="login-card">
       <div class="login-banner">
-        <div class="dsi-logo-badge" id="loginLogoBadge">DSI</div>
+        <div class="dsi-logo-badge">DSI</div>
         <h1>DSI Foottech</h1>
         <p>D. Samson Industries (Pvt) Ltd — Plant Operation-Rate Portal</p>
       </div>
@@ -710,7 +833,7 @@
           <div class="field">
             <label for="loginPin">Personal PIN <span class="req">*</span></label>
             <div class="pin-input-wrap">
-              <input type="password" id="loginPin" class="input" placeholder="Enter your 4-digit PIN" maxlength="12" inputmode="numeric" autocomplete="new-password" />
+              <input type="password" id="loginPin" class="input" placeholder="Enter your personal PIN" maxlength="12" inputmode="numeric" autocomplete="new-password" />
               <button type="button" class="pin-eye-btn" id="btnToggleLoginPin" title="Show / Hide PIN">👁</button>
             </div>
           </div>
@@ -740,13 +863,13 @@
   </section>
 
   <!-- ========================================================================
-       AUTHENTICATED PORTAL SHELL
+       2. AUTHENTICATED PORTAL SHELL
        ======================================================================== -->
   <div id="portalShell" class="hidden">
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
-          <div class="dsi-logo-badge" id="headerLogoBadge" title="D. Samson Industries (Pvt) Ltd">DSI</div>
+          <div class="dsi-logo-badge" title="D. Samson Industries (Pvt) Ltd">DSI</div>
           <div class="brand-text">
             <h1>DSI Foottech</h1>
             <p>D. Samson Industries (Pvt) Ltd — Plant Operation-Rate Portal</p>
@@ -758,6 +881,10 @@
             <span id="headerUserName">User</span>
             <span class="role-tag" id="headerUserRole">Plant</span>
           </div>
+
+          <button type="button" class="nav-btn js-undo-btn" id="btnHeaderUndo" disabled title="Undo last action (up to 25 steps)">
+            ↶ Undo
+          </button>
 
           <button type="button" class="nav-btn" id="btnOpenSync">
             <span class="sync-dot" id="syncDot"></span>
@@ -801,6 +928,7 @@
                 <h2>Build an operation rate sheet</h2>
                 <p>Select plant &amp; operation type, enter style code, and add or paste operations from Excel.</p>
               </div>
+              <button type="button" class="btn btn-secondary btn-sm js-undo-btn" disabled>↶ Undo</button>
             </div>
             <div class="card-body">
               <div class="form-grid-2">
@@ -829,7 +957,7 @@
                   <input type="text" id="customOpTypeInput" class="input" placeholder="Enter new operation type (e.g. Embossing)" />
                   <button type="button" class="btn btn-primary btn-sm" id="btnAddCustomOpType">+ Add to list</button>
                 </div>
-                <div class="helper">Press Enter, click "+ Add to list", or submit to save permanently for all plants.</div>
+                <div class="helper">Saved permanently to localStorage &amp; OneDrive JSON for all plants.</div>
               </div>
 
               <div class="field">
@@ -882,10 +1010,10 @@
                     <thead>
                       <tr>
                         <th style="width:46px;" class="center">No.</th>
-                        <th style="min-width:200px;">Operation Description</th>
-                        <th style="width:135px;">Operation Type</th>
+                        <th style="min-width:190px;">Operation Description</th>
+                        <th style="width:130px;">Operation Type</th>
                         <th style="width:105px;" class="num">SMV (min)</th>
-                        <th style="width:145px;" class="num">Amount (LKR)</th>
+                        <th style="width:140px;" class="num">Amount (LKR)</th>
                         <th style="width:48px;" class="center">Del</th>
                       </tr>
                     </thead>
@@ -918,7 +1046,7 @@
               <div class="divider"></div>
               <div style="display:flex;gap:0.7rem;flex-wrap:wrap;">
                 <button type="button" class="btn btn-primary" id="btnSubmitRequest">Create rate request</button>
-                <button type="button" class="btn btn-secondary" id="btnClearSheet">Clear sheet</button>
+                <button type="button" class="btn btn-danger-outline" id="btnClearSheet">Clear sheet (PIN)</button>
               </div>
             </div>
           </div>
@@ -930,8 +1058,15 @@
                 <h2 id="plantSheetsHeading">My rate sheets</h2>
                 <p>Contractor downloads unlock only after Central IE approval.</p>
               </div>
+              <button type="button" class="btn btn-secondary btn-sm js-undo-btn" disabled>↶ Undo</button>
             </div>
             <div class="card-body">
+              <div class="queue-tabs" id="plantStatusTabs" style="margin-bottom:0.8rem;">
+                <button type="button" class="queue-tab active" data-pstatus="ALL">All</button>
+                <button type="button" class="queue-tab" data-pstatus="PENDING">Pending</button>
+                <button type="button" class="queue-tab" data-pstatus="Approved">Approved</button>
+                <button type="button" class="queue-tab" data-pstatus="Rejected">Rejected</button>
+              </div>
               <div class="filter-bar">
                 <select id="filterPlantSelect" class="select">
                   <option value="ALL">All Plants</option>
@@ -941,13 +1076,6 @@
                   <option value="SP">SP</option>
                   <option value="GP">GP</option>
                   <option value="EPP">EPP</option>
-                </select>
-                <select id="filterStatusSelect" class="select">
-                  <option value="ALL">All Statuses</option>
-                  <option value="Pending Approval">Pending Approval</option>
-                  <option value="Pending Rate">Pending Rate</option>
-                  <option value="Approved">Approved</option>
-                  <option value="Rejected">Rejected</option>
                 </select>
                 <input type="text" id="filterStyleSearch" class="input" placeholder="Search style or operation..." />
               </div>
@@ -975,6 +1103,7 @@
               <p>Review operations, amend individual LKR/min rates if needed, and approve to release contractor downloads.</p>
             </div>
             <div style="display:flex;gap:0.55rem;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-secondary btn-sm js-undo-btn" disabled>↶ Undo</button>
               <select id="queuePlantFilter" class="select" style="width:auto;padding:0.38rem 0.65rem;font-size:0.8rem;">
                 <option value="ALL">All Plants</option>
                 <option value="MP">MP</option>
@@ -1047,6 +1176,7 @@
 
               <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.9rem;">
                 <button type="button" class="btn btn-primary" id="btnSaveMasterRate">Save operation rate</button>
+                <button type="button" class="btn btn-danger-outline hidden" id="btnDeleteSelectedRate">🗑 Delete Rate (PIN)</button>
                 <button type="button" class="btn btn-secondary" id="btnClearRateForm">Clear fields</button>
               </div>
 
@@ -1073,12 +1203,13 @@
                   <button type="button" class="queue-tab active" id="btnViewMatrix">Plant × Type Matrix</button>
                   <button type="button" class="queue-tab" id="btnViewRatesList">All Saved Rates</button>
                 </div>
+                <button type="button" class="btn btn-secondary btn-sm js-undo-btn" disabled>↶ Undo</button>
                 <button type="button" class="btn btn-secondary btn-sm hidden" id="btnLoadSampleRates">Load sample rates</button>
               </div>
             </div>
             <div class="card-body">
               <div id="ratesMatrixView">
-                <div class="helper" style="margin:0 0 0.65rem;">Click any cell to set or edit that plant's LKR/min rate. Parentheses show inherited "All Plants" default.</div>
+                <div class="helper" style="margin:0 0 0.65rem;">Click any cell to set, edit, or delete that plant's LKR/min rate. Parentheses show inherited "All Plants" default.</div>
                 <div class="table-wrap" style="max-height:380px;overflow-y:auto;">
                   <table style="min-width:560px;">
                     <thead>
@@ -1131,64 +1262,43 @@
           </div>
         </div>
 
-        <!-- PORTAL LOGO & TEAM ACCESS / PIN MANAGEMENT -->
-        <div class="central-grid">
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h2>Portal Logo Settings</h2>
-                <p>Upload a custom DSI logo image or reset to the default navy/red DSI badge.</p>
-              </div>
+        <!-- TEAM ACCESS & PIN MANAGEMENT (CENTRAL IE ONLY) -->
+        <div class="card" style="margin-top:1.25rem;">
+          <div class="card-header">
+            <div>
+              <h2>Team Access &amp; PIN Management</h2>
+              <p>Visible only to Central IE. PINs are masked by default — click the eye icon to reveal or update.</p>
             </div>
-            <div class="card-body">
-              <div style="display:flex;align-items:center;justify-content:center;padding:1.1rem;background:var(--navy-header);border-radius:var(--radius-sm);margin-bottom:0.9rem;">
-                <div class="dsi-logo-badge" id="settingsLogoBadge">DSI</div>
-              </div>
-              <input type="file" id="customLogoFileInput" accept="image/*" class="hidden" />
-              <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
-                <button type="button" class="btn btn-primary btn-sm" id="btnUploadCustomLogo">Upload Custom Logo</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="btnResetDefaultLogo">Reset to Default DSI Badge</button>
-              </div>
-            </div>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="btnResetAllPins">Reset Default PINs (PIN)</button>
           </div>
-
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h2>Team Access &amp; PIN Management</h2>
-                <p>View/edit personal PINs or add new team members. Saved to localStorage &amp; OneDrive JSON.</p>
-              </div>
-              <button type="button" class="btn btn-danger-outline btn-sm" id="btnResetAllPins">Reset Default PINs</button>
+          <div class="card-body">
+            <div class="table-wrap" style="max-height:330px;overflow-y:auto;margin-bottom:0.95rem;">
+              <table style="min-width:540px;">
+                <thead>
+                  <tr>
+                    <th>Team Member</th>
+                    <th>Role / Plant</th>
+                    <th style="width:190px;">Personal PIN</th>
+                    <th class="center" style="width:140px;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="teamPinsTbody"></tbody>
+              </table>
             </div>
-            <div class="card-body">
-              <div class="table-wrap" style="max-height:310px;overflow-y:auto;margin-bottom:0.9rem;">
-                <table style="min-width:500px;">
-                  <thead>
-                    <tr>
-                      <th>Team Member</th>
-                      <th>Role / Plant</th>
-                      <th style="width:165px;">Personal PIN</th>
-                      <th class="center" style="width:90px;">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody id="teamPinsTbody"></tbody>
-                </table>
-              </div>
 
-              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
-                <input type="text" id="newUserName" class="input" style="flex:2;min-width:140px;padding:0.42rem 0.65rem;font-size:0.82rem;" placeholder="New member name..." />
-                <select id="newUserPlant" class="select" style="flex:1;min-width:105px;padding:0.42rem 0.65rem;font-size:0.82rem;">
-                  <option value="CENTRAL">Central IE</option>
-                  <option value="SP">SP Plant</option>
-                  <option value="BP">BP Plant</option>
-                  <option value="KP">KP Plant</option>
-                  <option value="MP">MP Plant</option>
-                  <option value="GP">GP Plant</option>
-                  <option value="EPP">EPP Plant</option>
-                </select>
-                <input type="text" id="newUserPin" class="input" style="width:95px;padding:0.42rem 0.65rem;font-size:0.82rem;" placeholder="PIN" maxlength="12" />
-                <button type="button" class="btn btn-primary btn-sm" id="btnAddNewUser">+ Add User</button>
-              </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+              <input type="text" id="newUserName" class="input" style="flex:2;min-width:150px;padding:0.42rem 0.65rem;font-size:0.82rem;" placeholder="New member name..." />
+              <select id="newUserPlant" class="select" style="flex:1;min-width:110px;padding:0.42rem 0.65rem;font-size:0.82rem;">
+                <option value="CENTRAL">Central IE</option>
+                <option value="SP">SP Plant</option>
+                <option value="BP">BP Plant</option>
+                <option value="KP">KP Plant</option>
+                <option value="MP">MP Plant</option>
+                <option value="GP">GP Plant</option>
+                <option value="EPP">EPP Plant</option>
+              </select>
+              <input type="password" id="newUserPin" class="input" style="width:105px;padding:0.42rem 0.65rem;font-size:0.82rem;" placeholder="PIN" maxlength="12" autocomplete="new-password" />
+              <button type="button" class="btn btn-primary btn-sm" id="btnAddNewUser">+ Add User</button>
             </div>
           </div>
         </div>
@@ -1197,7 +1307,7 @@
   </div>
 
   <!-- ========================================================================
-       MODALS & TOASTS
+       3. MODALS & LIGHTBOX (ALL HIDDEN BY DEFAULT VIA .modal-backdrop)
        ======================================================================== -->
   <div class="modal-backdrop" id="syncModal">
     <div class="modal">
@@ -1250,19 +1360,42 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="confirmModal">
+  <div class="modal-backdrop" id="sheetPreviewModal">
+    <div class="modal" style="max-width:680px;">
+      <div class="modal-header">
+        <h3 id="previewSheetTitle">Rate Sheet Preview</h3>
+        <button type="button" class="btn btn-secondary btn-icon" data-close="sheetPreviewModal">✕</button>
+      </div>
+      <div class="modal-body" id="previewSheetBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="sheetPreviewModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="pinDeleteModal">
     <div class="modal" style="max-width:420px;">
       <div class="modal-header">
-        <h3 id="confirmTitle">Confirm Action</h3>
-        <button type="button" class="btn btn-secondary btn-icon" data-close="confirmModal">✕</button>
+        <h3 id="pinDeleteTitle">🔒 Confirm Delete with PIN</h3>
+        <button type="button" class="btn btn-secondary btn-icon" data-close="pinDeleteModal">✕</button>
       </div>
-      <div class="modal-body">
-        <p id="confirmMessage" style="margin:0;font-size:0.9rem;"></p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-close="confirmModal">Cancel</button>
-        <button type="button" class="btn btn-primary" id="btnConfirmOk">Confirm</button>
-      </div>
+      <form id="pinDeleteForm" autocomplete="off">
+        <div class="modal-body">
+          <p id="pinDeleteMessage" style="margin:0 0 0.85rem;font-size:0.88rem;"></p>
+          <div id="pinDeleteError" class="login-error hidden"></div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="pinDeleteInput">Enter your PIN (or a Central IE PIN) <span class="req">*</span></label>
+            <div class="pin-input-wrap">
+              <input type="password" id="pinDeleteInput" class="input" placeholder="Enter PIN to confirm" maxlength="12" inputmode="numeric" autocomplete="new-password" />
+              <button type="button" class="pin-eye-btn" id="btnToggleDeletePin" title="Show / Hide PIN">👁</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="pinDeleteModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Confirm Delete</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1272,6 +1405,33 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
+  <!-- ========================================================================
+       4. FLOATING BUILT-IN SMART CHATBOT (DSI IE ASSISTANT)
+       ======================================================================== -->
+  <button type="button" class="chat-fab" id="chatFab" title="Open DSI IE Assistant">
+    <span>💬</span>
+    <span>IE Assistant</span>
+  </button>
+
+  <aside class="chat-drawer" id="chatDrawer" aria-label="DSI IE Assistant">
+    <div class="chat-header">
+      <div class="chat-header-title">
+        <span style="font-size:1.25rem;">🤖</span>
+        <div>
+          <h3>DSI IE Assistant</h3>
+          <p id="chatRoleSubtitle">Offline &amp; Live Portal Helper</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-icon" id="btnCloseChat" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-chips" id="chatChips"></div>
+    <form class="chat-input-row" id="chatForm" autocomplete="off">
+      <input type="text" id="chatInput" class="input" placeholder="Ask about sheets, SMV × rate, or help..." />
+      <button type="submit" class="btn btn-primary btn-sm">Send</button>
+    </form>
+  </aside>
+
   <script>
     (function () {
       "use strict";
@@ -1279,12 +1439,13 @@
       /* ======================================================================
          CONSTANTS & DEFAULT 12 TEAM MEMBERS
          ====================================================================== */
-      const STORAGE_KEY = "dsi_foottech_rate_portal_v3";
-      const LEGACY_KEYS = ["dsi_foottech_rate_portal_v2", "dsi_foottech_rate_portal_v1"];
-      const THEME_KEY = "dsi_foottech_theme_v3";
-      const SAVED_LOGIN_KEY = "dsi_portal_saved_login_v2";
+      const STORAGE_KEY = "dsi_foottech_rate_portal_v4";
+      const LEGACY_KEYS = ["dsi_foottech_rate_portal_v3", "dsi_foottech_rate_portal_v2", "dsi_foottech_rate_portal_v1"];
+      const THEME_KEY = "dsi_foottech_theme_v4";
+      const SAVED_LOGIN_KEY = "dsi_portal_saved_login_v1";
       const DEFAULT_OP_TYPES = ["Cutting", "Marking", "Printing", "Sewing", "Assembly"];
       const PLANTS = ["All Plants", "MP", "BP", "KP", "SP", "GP", "EPP"];
+      const MAX_UNDO = 25;
 
       const DEFAULT_USERS = [
         { id: "u_shyaman",  name: "Shyaman Wickramasinghe",     role: "central", plant: "ALL", pin: "1234" },
@@ -1305,18 +1466,20 @@
         theme: "dark",
         users: DEFAULT_USERS.map(u => ({ ...u })),
         currentUser: null,
-        customLogo: "",
         operationTypes: [...DEFAULT_OP_TYPES],
         rates: [],
         requests: [],
+        plantStatusFilter: "ALL",
         queueFilter: "PENDING",
         ratesViewMode: "matrix",
         draftPhoto: "",
         draftOps: [],
-        fileHandle: null
+        undoStack: [],
+        fileHandle: null,
+        chatInitialized: false
       };
 
-      let confirmCallback = null;
+      let pinDeleteCallback = null;
 
       /* ======================================================================
          UTILITIES
@@ -1356,32 +1519,102 @@
         } catch (e) { return iso; }
       }
 
-      function toast(message, type = "info") {
+      function openModal(id) { const el = $(id); if (el) el.classList.add("open"); }
+      function closeModal(id) { const el = $(id); if (el) el.classList.remove("open"); }
+
+      function isCentral() {
+        return !!(state.currentUser && String(state.currentUser.role).toLowerCase() === "central");
+      }
+
+      function toast(message, type = "info", showUndo = false) {
         const container = $("toastContainer");
         if (!container) return;
         const el = document.createElement("div");
         el.className = "toast " + type;
-        el.textContent = message;
+        const span = document.createElement("span");
+        span.textContent = message;
+        el.appendChild(span);
+
+        if (showUndo && state.undoStack.length > 0) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "toast-undo-btn";
+          btn.textContent = "↶ Undo";
+          btn.addEventListener("click", () => {
+            el.remove();
+            performUndo();
+          });
+          el.appendChild(btn);
+        }
+
         container.appendChild(el);
         setTimeout(() => {
           el.style.opacity = "0";
           el.style.transition = "opacity 0.25s ease";
           setTimeout(() => el.remove(), 260);
-        }, 3200);
+        }, showUndo ? 5500 : 3200);
       }
 
-      function openModal(id) { const el = $(id); if (el) el.classList.add("open"); }
-      function closeModal(id) { const el = $(id); if (el) el.classList.remove("open"); }
-
-      function askConfirm(title, message, onConfirm) {
-        $("confirmTitle").textContent = title;
-        $("confirmMessage").textContent = message;
-        confirmCallback = onConfirm;
-        openModal("confirmModal");
+      /* ======================================================================
+         25-STEP UNDO SYSTEM
+         ====================================================================== */
+      function pushUndoSnapshot(label) {
+        const snap = {
+          label,
+          users: JSON.parse(JSON.stringify(state.users)),
+          operationTypes: [...state.operationTypes],
+          rates: JSON.parse(JSON.stringify(state.rates)),
+          requests: JSON.parse(JSON.stringify(state.requests)),
+          draftOps: JSON.parse(JSON.stringify(state.draftOps)),
+          draftPhoto: state.draftPhoto
+        };
+        state.undoStack.push(snap);
+        if (state.undoStack.length > MAX_UNDO) state.undoStack.shift();
+        updateUndoButtons();
       }
 
-      function isCentral() {
-        return !!(state.currentUser && String(state.currentUser.role).toLowerCase() === "central");
+      function updateUndoButtons() {
+        const count = state.undoStack.length;
+        const lastLabel = count ? state.undoStack[count - 1].label : "";
+        document.querySelectorAll(".js-undo-btn").forEach(btn => {
+          btn.disabled = count === 0;
+          btn.title = count ? `Undo: ${lastLabel} (${count} available)` : "Nothing to undo";
+        });
+      }
+
+      function performUndo() {
+        if (state.undoStack.length === 0) return toast("Nothing to undo.", "info");
+        const snap = state.undoStack.pop();
+        state.users = snap.users;
+        state.operationTypes = snap.operationTypes;
+        state.rates = snap.rates;
+        state.requests = snap.requests;
+        state.draftOps = snap.draftOps;
+        setDraftPhoto(snap.draftPhoto);
+        saveState(true);
+        renderAll();
+        updateUndoButtons();
+        toast(`Undone: ${snap.label}`, "success");
+      }
+
+      /* ======================================================================
+         PIN-PROTECTED DELETE CONFIRMATION MODAL
+         ====================================================================== */
+      function askPinConfirm(title, message, onVerified) {
+        $("pinDeleteTitle").textContent = "🔒 " + title;
+        $("pinDeleteMessage").textContent = message;
+        $("pinDeleteError").classList.add("hidden");
+        $("pinDeleteInput").value = "";
+        $("pinDeleteInput").type = "password";
+        pinDeleteCallback = onVerified;
+        openModal("pinDeleteModal");
+        setTimeout(() => $("pinDeleteInput").focus(), 60);
+      }
+
+      function verifyDeletePin(entered) {
+        if (!entered) return false;
+        if (state.currentUser && String(state.currentUser.pin) === entered) return true;
+        return state.users.some(u => u.role === "central" && String(u.pin) === entered);
       }
 
       /* ======================================================================
@@ -1431,8 +1664,6 @@
         state.rates = Array.isArray(parsed.rates) ? parsed.rates : [];
         state.requests = Array.isArray(parsed.requests) ? parsed.requests : [];
         state.operationTypes = normalizeOpTypes(parsed.operationTypes, parsed.customOpTypes, state.rates);
-        state.customLogo = (typeof parsed.customLogo === "string" && parsed.customLogo.startsWith("data:image/"))
-          ? parsed.customLogo : "";
       }
 
       function loadState() {
@@ -1449,7 +1680,6 @@
           }
           if (raw) applyLoadedData(JSON.parse(raw));
         } catch (err) {
-          console.error("loadState error:", err);
           state.users = DEFAULT_USERS.map(u => ({ ...u }));
           state.operationTypes = [...DEFAULT_OP_TYPES];
         }
@@ -1457,10 +1687,9 @@
 
       function buildPayload() {
         return {
-          version: 3,
+          version: 4,
           updatedAt: new Date().toISOString(),
           users: state.users,
-          customLogo: state.customLogo,
           operationTypes: state.operationTypes,
           rates: state.rates,
           requests: state.requests
@@ -1531,24 +1760,13 @@
       }
 
       /* ======================================================================
-         THEME & GUARANTEED-VISIBLE DSI LOGO
+         THEME
          ====================================================================== */
       function applyTheme() {
         document.documentElement.setAttribute("data-theme", state.theme);
         const isDark = state.theme === "dark";
         $("themeIcon").textContent = isDark ? "☀️" : "🌙";
         $("themeLabel").textContent = isDark ? "Light Mode" : "Dark Mode";
-      }
-
-      function renderLogo() {
-        const hasValidCustom = typeof state.customLogo === "string" && state.customLogo.startsWith("data:image/");
-        const content = hasValidCustom
-          ? `<img src="${state.customLogo}" alt="DSI Logo" />`
-          : "DSI";
-        ["loginLogoBadge", "headerLogoBadge", "settingsLogoBadge"].forEach(id => {
-          const el = $(id);
-          if (el) el.innerHTML = content;
-        });
       }
 
       /* ======================================================================
@@ -1631,6 +1849,7 @@
         applyRolePermissions();
         switchTab("plant");
         renderAll();
+        renderChatChips();
         toast(isAuto ? `Signed in automatically as ${user.name}` : `Welcome, ${user.name}!`, "success");
 
         if (isCentral()) showPendingAlertIfAny();
@@ -1678,6 +1897,7 @@
         $("loginScreen").classList.remove("hidden");
         $("loginErrorBox").classList.add("hidden");
         $("loginPin").value = "";
+        renderChatChips();
         updateForgetPinVisibility();
         toast("Signed out.", "info");
       }
@@ -1708,6 +1928,7 @@
         if (tabName === "central" && !isCentral()) tabName = "plant";
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
         document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
+        if (tabName === "central" && isCentral()) showPendingAlertIfAny();
       }
 
       /* ======================================================================
@@ -1752,16 +1973,12 @@
         const o = norm(opName);
         if (!t && !o) return null;
 
-        // 1. Plant + Type + Specific Operation
         let m = state.rates.find(r => norm(r.plant) === p && norm(r.opType) === t && norm(r.opName) === o && o !== "");
         if (m) return Number(m.ratePerMin);
-        // 2. Plant + Type (general)
         m = state.rates.find(r => norm(r.plant) === p && norm(r.opType) === t && !norm(r.opName));
         if (m) return Number(m.ratePerMin);
-        // 3. All Plants + Type + Specific Operation
         m = state.rates.find(r => norm(r.plant) === "all plants" && norm(r.opType) === t && norm(r.opName) === o && o !== "");
         if (m) return Number(m.ratePerMin);
-        // 4. All Plants + Type (general)
         m = state.rates.find(r => norm(r.plant) === "all plants" && norm(r.opType) === t && !norm(r.opName));
         if (m) return Number(m.ratePerMin);
 
@@ -1776,6 +1993,7 @@
         if (!cleanType) return toast("Select or enter an Operation Type.", "error");
         if (isNaN(num) || num <= 0) return toast("Enter a valid Rate per minute (LKR) > 0.", "error");
 
+        pushUndoSnapshot(`Save rate (${plant} - ${cleanType})`);
         if (editingId) {
           const idx = state.rates.findIndex(r => r.id === editingId);
           if (idx !== -1) {
@@ -1801,7 +2019,7 @@
         recalcPendingRequestsFromMaster();
         saveState(true);
         renderAll();
-        toast(`Saved rate: ${plant} • ${cleanType}${cleanName ? " (" + cleanName + ")" : ""} = LKR ${num.toFixed(2)}/min`, "success");
+        toast(`Saved rate: ${plant} • ${cleanType}${cleanName ? " (" + cleanName + ")" : ""} = LKR ${num.toFixed(2)}/min`, "success", true);
       }
 
       function recalcPendingRequestsFromMaster() {
@@ -1924,7 +2142,7 @@
             <td><select class="cell-input op-type" data-idx="${idx}">${typeOpts}</select></td>
             <td><input type="number" class="cell-input num op-smv" data-idx="${idx}" step="0.0001" min="0" value="${escapeHtml(row.smv)}" placeholder="0.0000" /></td>
             <td class="num">${amountCell}</td>
-            <td class="center"><button type="button" class="btn btn-secondary btn-icon op-del" data-idx="${idx}" title="Remove row">✕</button></td>
+            <td class="center"><button type="button" class="btn btn-secondary btn-icon op-del" data-idx="${idx}" title="Delete row (PIN)">✕</button></td>
           `;
           tbody.appendChild(tr);
         });
@@ -2013,6 +2231,7 @@
 
         if (validOps.length === 0) return toast("Add at least one operation with a description and SMV > 0.", "error");
 
+        pushUndoSnapshot(`Submit "${styleCode}"`);
         const missingAny = validOps.some(o => o.ratePerMin === null);
         const totalSmv = +validOps.reduce((s, o) => s + o.smv, 0).toFixed(4);
         const totalAmount = +validOps.reduce((s, o) => s + (o.amount || 0), 0).toFixed(2);
@@ -2039,7 +2258,7 @@
         saveState(true);
         clearPlantForm(false);
         renderAll();
-        toast(`Rate request "${styleCode}" submitted for Central IE approval.`, "success");
+        toast(`Rate request "${styleCode}" submitted for Central IE approval.`, "success", true);
       }
 
       function clearPlantForm(showMsg = true) {
@@ -2056,7 +2275,7 @@
         state.draftOps = [];
         addDraftOpRow("", "", "");
         renderPlantOpsTable();
-        if (showMsg) toast("Form cleared.", "info");
+        if (showMsg) toast("Sheet cleared.", "info", true);
       }
 
       /* ======================================================================
@@ -2153,7 +2372,7 @@
       }
 
       /* ======================================================================
-         RENDER: PLANT RATE SHEETS LIST
+         RENDER: MY RATE SHEETS & PREVIEW MODAL
          ====================================================================== */
       function statusBadgeHtml(status) {
         if (status === "Approved") return `<span class="badge badge-approved">✓ Approved</span>`;
@@ -2162,18 +2381,53 @@
         return `<span class="badge badge-pending">● Pending Approval</span>`;
       }
 
+      function openSheetPreview(req) {
+        $("previewSheetTitle").textContent = `${req.styleCode} (${req.plant} • ${req.opType})`;
+        const rowsHtml = req.ops.map((op, i) => `
+          <tr>
+            <td class="center">${i + 1}</td>
+            <td>${escapeHtml(op.desc)}</td>
+            <td class="num">${op.smv.toFixed(4)}</td>
+            <td class="num">${op.amount !== null ? fmtLkr(op.amount) : '<span class="badge badge-missing">Pending rate</span>'}</td>
+          </tr>
+        `).join("");
+
+        $("previewSheetBody").innerHTML = `
+          <div style="display:flex;gap:1rem;align-items:flex-start;margin-bottom:1rem;flex-wrap:wrap;">
+            ${req.photoDataUrl ? `<img src="${req.photoDataUrl}" class="photo-thumb js-lightbox" style="width:90px;height:90px;" alt="Style photo" />` : ""}
+            <div style="flex:1;font-size:0.85rem;">
+              <div style="margin-bottom:0.35rem;">${statusBadgeHtml(req.status)} <span class="badge badge-plant">${escapeHtml(req.plant)}</span></div>
+              <div><strong>Operation Type:</strong> ${escapeHtml(req.opType)} • <strong>Unit:</strong> ${escapeHtml(req.unit)}</div>
+              <div><strong>Submitted By:</strong> ${escapeHtml(req.submittedBy || "Plant IE")} (${fmtDate(req.createdAt)})</div>
+              ${req.approvedBy ? `<div><strong>Reviewed By:</strong> ${escapeHtml(req.approvedBy)} (${fmtDate(req.approvedAt)})</div>` : ""}
+            </div>
+          </div>
+          ${req.remarks ? `<div class="remarks-banner"><strong>Remarks:</strong> ${escapeHtml(req.remarks)}</div>` : ""}
+          ${req.reviewNote ? `<div class="helper" style="margin-bottom:0.75rem;"><strong>Central IE Note:</strong> ${escapeHtml(req.reviewNote)}</div>` : ""}
+          <div class="table-wrap">
+            <table style="min-width:380px;">
+              <thead><tr><th class="center" style="width:42px;">#</th><th>Operation Description</th><th class="num">SMV</th><th class="num">Amount (LKR)</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+              <tfoot><tr><td colspan="2">Total (${req.ops.length} ops)</td><td class="num">${req.totalSmv.toFixed(4)}</td><td class="num">${fmtLkr(req.totalAmount)}</td></tr></tfoot>
+            </table>
+          </div>
+        `;
+        openModal("sheetPreviewModal");
+      }
+
       function renderPlantSheetsList() {
         if (!state.currentUser) return;
         const container = $("plantSheetsList");
         const central = isCentral();
         const fPlant = central ? $("filterPlantSelect").value : state.currentUser.plant;
-        const fStatus = $("filterStatusSelect").value;
+        const fStatus = state.plantStatusFilter;
         const fSearch = norm($("filterStyleSearch").value);
 
         const filtered = state.requests.filter(r => {
           if (!central && r.plant !== state.currentUser.plant) return false;
           if (central && fPlant !== "ALL" && r.plant !== fPlant) return false;
-          if (fStatus !== "ALL" && r.status !== fStatus) return false;
+          if (fStatus === "PENDING" && r.status !== "Pending Approval" && r.status !== "Pending Rate") return false;
+          if (fStatus !== "ALL" && fStatus !== "PENDING" && r.status !== fStatus) return false;
           if (fSearch) {
             const matchStyle = norm(r.styleCode).includes(fSearch);
             const matchOp = r.ops.some(o => norm(o.desc).includes(fSearch));
@@ -2190,15 +2444,6 @@
         container.innerHTML = "";
         filtered.forEach(req => {
           const isApproved = req.status === "Approved";
-          const opsRows = req.ops.map((op, i) => `
-            <tr>
-              <td class="center">${i + 1}</td>
-              <td>${escapeHtml(op.desc)}</td>
-              <td class="num">${op.smv.toFixed(4)}</td>
-              <td class="num">${op.amount !== null ? fmtLkr(op.amount) : '<span class="badge badge-missing">Pending rate</span>'}</td>
-            </tr>
-          `).join("");
-
           const card = document.createElement("div");
           card.className = "sheet-card";
           card.innerHTML = `
@@ -2211,7 +2456,7 @@
                     <span class="badge badge-plant">${escapeHtml(req.plant)}</span>
                     ${escapeHtml(req.opType)} • ${escapeHtml(req.unit)}
                   </div>
-                  <div class="sheet-meta">Submitted by: <strong>${escapeHtml(req.submittedBy || "Plant IE")}</strong> • ${fmtDate(req.createdAt)}</div>
+                  <div class="sheet-meta">By: <strong>${escapeHtml(req.submittedBy || "Plant IE")}</strong> • ${fmtDate(req.createdAt)}</div>
                 </div>
               </div>
               <div>${statusBadgeHtml(req.status)}</div>
@@ -2222,22 +2467,15 @@
               <div><strong>Total Amount:</strong> ${fmtLkr(req.totalAmount)}</div>
             </div>
             ${req.reviewNote ? `<div class="helper" style="margin-bottom:0.6rem;"><strong>Central IE Note:</strong> ${escapeHtml(req.reviewNote)}</div>` : ""}
-            <details style="margin-bottom:0.7rem;">
-              <summary style="cursor:pointer;font-size:0.8rem;font-weight:600;color:var(--accent-blue);">View operation breakdown (${req.ops.length})</summary>
-              <div class="table-wrap" style="margin-top:0.5rem;">
-                <table style="min-width:320px;">
-                  <thead><tr><th class="center" style="width:38px;">#</th><th>Operation</th><th class="num">SMV</th><th class="num">Amount (LKR)</th></tr></thead>
-                  <tbody>${opsRows}</tbody>
-                </table>
-              </div>
-            </details>
             <div class="sheet-actions">
+              <button type="button" class="btn btn-secondary btn-sm js-preview-req" data-id="${req.id}">👁 Preview</button>
               ${isApproved ? `
-                <button type="button" class="btn btn-success btn-sm js-dl-xls" data-id="${req.id}">⬇ Download Excel (.xls)</button>
-                <button type="button" class="btn btn-secondary btn-sm js-dl-csv" data-id="${req.id}">⬇ Download CSV (.csv)</button>
+                <button type="button" class="btn btn-success btn-sm js-dl-xls" data-id="${req.id}">⬇ Excel (.xls)</button>
+                <button type="button" class="btn btn-secondary btn-sm js-dl-csv" data-id="${req.id}">⬇ CSV</button>
               ` : `
                 <button type="button" class="btn btn-secondary btn-sm" disabled>🔒 Locked until Approved</button>
               `}
+              <button type="button" class="btn btn-danger-outline btn-sm js-delete-req" data-id="${req.id}">🗑 Delete</button>
             </div>
             <div class="helper" style="margin-top:0.42rem;">Contractor exports contain only No., Operation Description, and Amount (LKR).</div>
           `;
@@ -2323,8 +2561,7 @@
               </td>
               ${isPending ? `
                 <td class="center" style="white-space:nowrap;">
-                  <button type="button" class="btn btn-secondary btn-sm js-save-type-master" data-req-id="${req.id}" data-op-idx="${i}" title="Save as ${escapeHtml(req.plant)} + ${escapeHtml(op.opType || req.opType)} rate">+ Plant Type</button>
-                  <button type="button" class="btn btn-secondary btn-sm js-save-row-master" data-req-id="${req.id}" data-op-idx="${i}" title="Save as specific operation rate for ${escapeHtml(req.plant)}">+ Op</button>
+                  <button type="button" class="btn btn-secondary btn-sm js-save-type-master" data-req-id="${req.id}" data-op-idx="${i}" title="Save as ${escapeHtml(req.plant)} + ${escapeHtml(op.opType || req.opType)} rate">+ Save to Master</button>
                 </td>
               ` : ""}
             </tr>
@@ -2354,7 +2591,7 @@
                     <th class="num" style="width:95px;">SMV (min)</th>
                     <th class="num" style="width:125px;">Rate/min (LKR)</th>
                     <th class="num" style="width:130px;">Amount (LKR)</th>
-                    ${isPending ? `<th class="center" style="width:165px;">Save to Master</th>` : ""}
+                    ${isPending ? `<th class="center" style="width:140px;">Master Rate</th>` : ""}
                   </tr>
                 </thead>
                 <tbody>${rowsHtml}</tbody>
@@ -2410,7 +2647,7 @@
             const html = exact
               ? `<strong>${Number(exact.ratePerMin).toFixed(2)}</strong>`
               : (fallback ? `<span style="color:var(--text-muted);font-size:0.78rem;">(${Number(fallback.ratePerMin).toFixed(2)})</span>` : `<span style="color:var(--text-muted);">—</span>`);
-            cells += `<td class="matrix-cell js-matrix-cell" data-id="${exact ? exact.id : ""}" data-plant="${escapeHtml(p)}" data-optype="${escapeHtml(t)}" data-rate="${exact ? exact.ratePerMin : ""}" title="Click to set ${escapeHtml(p)} — ${escapeHtml(t)} rate">${html}</td>`;
+            cells += `<td class="matrix-cell js-matrix-cell" data-id="${exact ? exact.id : ""}" data-plant="${escapeHtml(p)}" data-optype="${escapeHtml(t)}" data-rate="${exact ? exact.ratePerMin : ""}" title="Click to set/edit ${escapeHtml(p)} — ${escapeHtml(t)}">${html}</td>`;
           });
           tr.innerHTML = cells;
           tbody.appendChild(tr);
@@ -2442,7 +2679,7 @@
             <td class="num"><strong>${Number(r.ratePerMin).toFixed(2)}</strong></td>
             <td class="center">
               <button type="button" class="btn btn-secondary btn-sm js-edit-rate" data-id="${r.id}">Edit</button>
-              <button type="button" class="btn btn-danger-outline btn-sm js-del-rate" data-id="${r.id}">✕</button>
+              <button type="button" class="btn btn-danger-outline btn-sm js-del-rate" data-id="${r.id}" title="Delete (PIN)">✕</button>
             </td>
           </tr>
         `).join("");
@@ -2456,7 +2693,7 @@
           return `
             <span class="op-chip">
               ${escapeHtml(t)}
-              ${!isDefault ? `<button type="button" class="js-del-optype" data-optype="${escapeHtml(t)}" title="Remove custom type">✕</button>` : ""}
+              ${!isDefault ? `<button type="button" class="js-del-optype" data-optype="${escapeHtml(t)}" title="Remove custom type (PIN)">✕</button>` : ""}
             </span>
           `;
         }).join("");
@@ -2469,8 +2706,16 @@
           <tr>
             <td><strong>${escapeHtml(u.name)}</strong></td>
             <td><span class="badge ${u.role === "central" ? "badge-approved" : "badge-plant"}">${u.role === "central" ? "Central IE" : u.plant + " Plant"}</span></td>
-            <td><input type="text" class="cell-input js-user-pin-input" data-uid="${u.id}" value="${escapeHtml(u.pin)}" maxlength="12" /></td>
-            <td class="center"><button type="button" class="btn btn-primary btn-sm js-save-user-pin" data-uid="${u.id}">Save</button></td>
+            <td>
+              <div class="pin-input-wrap">
+                <input type="password" class="cell-input js-user-pin-input" data-uid="${u.id}" value="${escapeHtml(u.pin)}" maxlength="12" autocomplete="new-password" />
+                <button type="button" class="pin-eye-btn js-toggle-row-pin" data-uid="${u.id}" title="Show / Hide PIN">👁</button>
+              </div>
+            </td>
+            <td class="center" style="white-space:nowrap;">
+              <button type="button" class="btn btn-primary btn-sm js-save-user-pin" data-uid="${u.id}">Save</button>
+              <button type="button" class="btn btn-danger-outline btn-sm js-del-user" data-uid="${u.id}" title="Delete User (PIN)">✕</button>
+            </td>
           </tr>
         `).join("");
       }
@@ -2478,10 +2723,10 @@
       function renderAll() {
         try {
           applyTheme();
-          renderLogo();
           updateSyncUI();
           populateLoginUsers();
           renderOpTypeDropdowns();
+          updateUndoButtons();
           if (state.currentUser) {
             applyRolePermissions();
             renderPlantOpsTable();
@@ -2491,6 +2736,134 @@
         } catch (err) {
           console.error("renderAll error:", err);
         }
+      }
+
+      /* ======================================================================
+         BUILT-IN SMART CHATBOT (DSI IE ASSISTANT — 100% OFFLINE & ROLE-AWARE)
+         ====================================================================== */
+      function appendChatMessage(text, sender = "bot") {
+        const box = $("chatMessages");
+        if (!box) return;
+        const div = document.createElement("div");
+        div.className = "chat-msg " + sender;
+        div.textContent = text;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function renderChatChips() {
+        const chipsBox = $("chatChips");
+        if (!chipsBox) return;
+        const sub = $("chatRoleSubtitle");
+        if (!state.currentUser) {
+          sub.textContent = "Sign in for live portal queries";
+        } else {
+          sub.textContent = isCentral() ? "Central IE Mode (All Plants)" : `${state.currentUser.plant} Plant Mode`;
+        }
+
+        const chips = ["Pending sheets", "My sheets", "Excel paste help", "OneDrive sync", "Contractor export"];
+        if (isCentral()) chips.push("Check master rates");
+        chipsBox.innerHTML = chips.map(c => `<button type="button" class="chat-chip" data-query="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("");
+      }
+
+      function initChatIfNeeded() {
+        if (state.chatInitialized) return;
+        state.chatInitialized = true;
+        renderChatChips();
+        appendChatMessage(
+          "Hello! I'm the DSI IE Assistant.\n\nAsk me about pending/approved sheets, style codes, SMV × Rate calculations (e.g. '2.5 * 3.25'), Excel bulk paste, OneDrive sync, or Undo/PIN deletes.",
+          "bot"
+        );
+      }
+
+      function answerChatQuery(rawQuery) {
+        const q = String(rawQuery || "").trim();
+        const lq = q.toLowerCase();
+
+        // 1. Never reveal PINs
+        if (lq.includes("pin") && (lq.includes("what is") || lq.includes("show") || lq.includes("tell me") || lq.includes("forgot") || lq.includes("password"))) {
+          return "For security, I cannot display or reveal any user PINs. Please contact Central IE (Shyaman, Ishara, or Malsha) to reset a forgotten PIN.";
+        }
+
+        // 2. Built-in SMV x Rate Calculator
+        const calcMatch = q.match(/(\d+(?:\.\d+)?)\s*(?:\*|x|×)\s*(\d+(?:\.\d+)?)/i);
+        if (calcMatch) {
+          const a = parseFloat(calcMatch[1]);
+          const b = parseFloat(calcMatch[2]);
+          const res = (a * b).toFixed(2);
+          return `🧮 Calculation:\n${a} × ${b} = LKR ${Number(res).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
+        // 3. Help topics (available even before login)
+        if (lq.includes("excel") || lq.includes("paste")) {
+          return "📋 Excel Bulk Paste Help:\n1. Select your Operation Description & SMV columns in Excel and press Ctrl+C.\n2. Paste into the 'Paste many operations' box in Plant Requests.\n3. Click 'Add pasted rows'. Headers like 'Operation Description' and 'New SMV' are automatically skipped.";
+        }
+        if (lq.includes("onedrive") || lq.includes("sync") || lq.includes("json")) {
+          return "☁️ OneDrive Shared Sync:\n1. Click 'Shared File Sync' in the header (or on the login screen).\n2. Open & link 'dsi-rate-portal-data.json' inside your synced OneDrive folder.\n3. Click '↻ Reload File' anytime to pull the latest updates from other plants.";
+        }
+        if (lq.includes("contractor") || lq.includes("export") || lq.includes("download")) {
+          return "⬇ Contractor Exports:\nDownloads (.xls and .csv) stay locked until Central IE approves the sheet. Once approved, they export ONLY 3 columns: No., Operation Description, and Amount (LKR) — never SMV, LKR/min rates, or internal remarks.";
+        }
+        if (lq.includes("undo") || lq.includes("delete")) {
+          return "🔒 PIN Deletes & Undo:\nEvery delete or clear action requires your PIN (or a Central IE PIN). Made a mistake? Click '↶ Undo' in the header, section header, or toast popup to restore up to 25 previous steps.";
+        }
+        if (lq.includes("custom") || lq.includes("operation type")) {
+          return "➕ Custom Operation Types:\nSelect 'Other' in the Operation Type dropdown, type the new name, and click '+ Add to list'. It saves permanently to localStorage & OneDrive JSON for all plants.";
+        }
+
+        if (!state.currentUser) {
+          return "Please sign in first so I can check live rate sheets for your plant. You can still use me for SMV × Rate math (e.g. '0.457 * 3.25') or portal help!";
+        }
+
+        const central = isCentral();
+        const visibleReqs = central
+          ? state.requests
+          : state.requests.filter(r => r.plant === state.currentUser.plant);
+
+        // 4. Master rate lookup (Central IE ONLY)
+        if (lq.includes("master rate") || lq.includes("rate for") || lq.includes("lkr/min") || lq.includes("check master")) {
+          if (!central) {
+            return "🔒 Master LKR/min rates are restricted to Central IE only. Plant IE users can view calculated operation amounts (LKR) on their own rate sheets.";
+          }
+          const matchedPlant = PLANTS.find(p => p !== "All Plants" && new RegExp("\\b" + p.toLowerCase() + "\\b").test(lq));
+          const matchedType = state.operationTypes.find(t => lq.includes(t.toLowerCase()));
+          if (matchedPlant && matchedType) {
+            const val = findMatchingRate(matchedPlant, matchedType, "");
+            return val !== null
+              ? `💰 Master Rate for ${matchedPlant} • ${matchedType}: LKR ${val.toFixed(2)}/min`
+              : `No master rate saved yet for ${matchedPlant} • ${matchedType}.`;
+          }
+          if (state.rates.length === 0) return "No master rates are saved yet. Open the Central IE tab to add rates in the Plant × Type Matrix.";
+          const summary = state.rates.slice(0, 8).map(r => `• ${r.plant} | ${r.opType}${r.opName ? " (" + r.opName + ")" : ""}: LKR ${Number(r.ratePerMin).toFixed(2)}/min`).join("\n");
+          return `💰 Saved Master Rates (${state.rates.length} total):\n${summary}${state.rates.length > 8 ? "\n...open Central IE tab to view all." : ""}`;
+        }
+
+        // 5. Pending sheets
+        if (lq.includes("pending")) {
+          const pending = visibleReqs.filter(r => r.status === "Pending Approval" || r.status === "Pending Rate");
+          if (pending.length === 0) return `✅ No pending rate sheets${central ? " across any plant" : " for " + state.currentUser.plant}.`;
+          const lines = pending.slice(0, 6).map(r => `• ${r.styleCode} (${r.plant} • ${r.opType}) — ${r.status}`).join("\n");
+          return `⏳ Pending Rate Sheets (${pending.length}):\n${lines}`;
+        }
+
+        // 6. Approved / Rejected / My sheets
+        if (lq.includes("approved") || lq.includes("rejected") || lq.includes("my sheet") || lq.includes("sheets")) {
+          let list = visibleReqs;
+          let label = central ? "All Plant Rate Sheets" : `${state.currentUser.plant} Rate Sheets`;
+          if (lq.includes("approved")) { list = list.filter(r => r.status === "Approved"); label = "Approved Sheets"; }
+          else if (lq.includes("rejected")) { list = list.filter(r => r.status === "Rejected"); label = "Rejected Sheets"; }
+          if (list.length === 0) return `No sheets found under ${label}.`;
+          const lines = list.slice(0, 6).map(r => `• ${r.styleCode} (${r.plant}) — ${r.status} | ${fmtLkr(r.totalAmount)}`).join("\n");
+          return `📄 ${label} (${list.length}):\n${lines}`;
+        }
+
+        // 7. Style code lookup
+        const foundStyle = visibleReqs.find(r => lq.includes(norm(r.styleCode)) && norm(r.styleCode).length >= 2);
+        if (foundStyle) {
+          return `🔎 Style ${foundStyle.styleCode} (${foundStyle.plant} • ${foundStyle.opType}):\nStatus: ${foundStyle.status}\nOperations: ${foundStyle.ops.length}\nTotal Amount: ${fmtLkr(foundStyle.totalAmount)}`;
+        }
+
+        return "I can help with:\n• Live queries ('Pending sheets', 'My sheets', or type a Style Code)\n• SMV × Rate math (e.g. '0.457 * 3.25')\n• Help with Excel paste, OneDrive sync, Contractor exports, or PIN deletes.";
       }
 
       /* ======================================================================
@@ -2523,6 +2896,11 @@
         $("btnLoginLinkFile").addEventListener("click", linkExistingSharedFile);
         $("btnSignOut").addEventListener("click", handleSignOut);
 
+        // Global & Contextual Undo
+        document.addEventListener("click", (e) => {
+          if (e.target.closest(".js-undo-btn")) performUndo();
+        });
+
         // Tabs & Theme
         document.querySelectorAll(".tab-btn").forEach(btn => {
           btn.addEventListener("click", () => switchTab(btn.dataset.tab));
@@ -2533,15 +2911,26 @@
           applyTheme();
         });
 
-        // Modals & Lightbox
+        // Modals, PIN Delete Modal & Lightbox
         document.querySelectorAll("[data-close]").forEach(btn => {
           btn.addEventListener("click", () => closeModal(btn.dataset.close));
         });
-        $("btnConfirmOk").addEventListener("click", () => {
-          closeModal("confirmModal");
-          if (typeof confirmCallback === "function") {
-            const fn = confirmCallback;
-            confirmCallback = null;
+        $("btnToggleDeletePin").addEventListener("click", () => {
+          const inp = $("pinDeleteInput");
+          inp.type = inp.type === "password" ? "text" : "password";
+        });
+        $("pinDeleteForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const entered = $("pinDeleteInput").value.trim();
+          if (!verifyDeletePin(entered)) {
+            $("pinDeleteError").textContent = "Incorrect PIN. Enter your personal PIN or a Central IE PIN.";
+            $("pinDeleteError").classList.remove("hidden");
+            return;
+          }
+          closeModal("pinDeleteModal");
+          if (typeof pinDeleteCallback === "function") {
+            const fn = pinDeleteCallback;
+            pinDeleteCallback = null;
             fn();
           }
         });
@@ -2552,6 +2941,11 @@
               openModal("lightboxModal");
             }
           }
+          const previewBtn = e.target.closest(".js-preview-req");
+          if (previewBtn) {
+            const req = state.requests.find(r => r.id === previewBtn.dataset.id);
+            if (req) openSheetPreview(req);
+          }
           const xlsBtn = e.target.closest(".js-dl-xls");
           if (xlsBtn) {
             const req = state.requests.find(r => r.id === xlsBtn.dataset.id);
@@ -2561,6 +2955,18 @@
           if (csvBtn) {
             const req = state.requests.find(r => r.id === csvBtn.dataset.id);
             if (req) downloadContractorCsv(req);
+          }
+          const delReqBtn = e.target.closest(".js-delete-req");
+          if (delReqBtn) {
+            const req = state.requests.find(r => r.id === delReqBtn.dataset.id);
+            if (!req) return;
+            askPinConfirm("Delete Rate Sheet", `Enter PIN to delete rate sheet "${req.styleCode}" (${req.plant}).`, () => {
+              pushUndoSnapshot(`Delete "${req.styleCode}"`);
+              state.requests = state.requests.filter(r => r.id !== req.id);
+              saveState(true);
+              renderAll();
+              toast(`Deleted "${req.styleCode}".`, "info", true);
+            });
           }
         });
         $("lightboxModal").addEventListener("click", () => closeModal("lightboxModal"));
@@ -2594,7 +3000,13 @@
 
         // Photo Upload / Drag-Drop / Ctrl+V Paste
         $("btnChoosePhoto").addEventListener("click", () => $("photoFileInput").click());
-        $("btnRemovePhoto").addEventListener("click", () => setDraftPhoto(""));
+        $("btnRemovePhoto").addEventListener("click", () => {
+          askPinConfirm("Remove Style Photo", "Enter PIN to remove the attached style photo.", () => {
+            pushUndoSnapshot("Remove style photo");
+            setDraftPhoto("");
+            toast("Style photo removed.", "info", true);
+          });
+        });
         $("photoFileInput").addEventListener("change", async (e) => {
           const file = e.target.files[0];
           if (!file) return;
@@ -2631,9 +3043,14 @@
           const del = e.target.closest(".op-del");
           if (!del) return;
           const idx = parseInt(del.dataset.idx, 10);
-          state.draftOps.splice(idx, 1);
-          if (state.draftOps.length === 0) addDraftOpRow("", "", "");
-          renderPlantOpsTable();
+          const rowDesc = state.draftOps[idx] ? (state.draftOps[idx].desc || `Row #${idx + 1}`) : `Row #${idx + 1}`;
+          askPinConfirm("Delete Operation Row", `Enter PIN to delete "${rowDesc}" from the builder.`, () => {
+            pushUndoSnapshot(`Delete builder row`);
+            state.draftOps.splice(idx, 1);
+            if (state.draftOps.length === 0) addDraftOpRow("", "", "");
+            renderPlantOpsTable();
+            toast("Operation row removed.", "info", true);
+          });
         });
         $("plantOpsTbody").addEventListener("input", (e) => {
           const idx = parseInt(e.target.dataset.idx, 10);
@@ -2681,19 +3098,31 @@
         $("btnParsePaste").addEventListener("click", () => {
           const rows = parseExcelPaste($("excelPasteArea").value);
           if (!rows.length) return toast("No valid Operation & SMV rows detected.", "warning");
+          pushUndoSnapshot(`Paste ${rows.length} operations`);
           if (state.draftOps.length === 1 && !state.draftOps[0].desc.trim() && !state.draftOps[0].smv) state.draftOps = [];
           rows.forEach(r => addDraftOpRow(r.desc, r.opType, r.smv));
           $("excelPasteArea").value = "";
           renderPlantOpsTable();
-          toast(`Added ${rows.length} pasted operation(s).`, "success");
+          toast(`Added ${rows.length} pasted operation(s).`, "success", true);
         });
         $("btnClearPaste").addEventListener("click", () => { $("excelPasteArea").value = ""; });
         $("btnSubmitRequest").addEventListener("click", submitPlantRequest);
-        $("btnClearSheet").addEventListener("click", () => clearPlantForm(true));
+        $("btnClearSheet").addEventListener("click", () => {
+          askPinConfirm("Clear Sheet Builder", "Enter PIN to clear all fields and operation rows in the sheet builder.", () => {
+            pushUndoSnapshot("Clear sheet builder");
+            clearPlantForm(true);
+          });
+        });
 
-        // Plant Sheets Filters
+        // Plant Sheets Status Tabs & Filters
+        $("plantStatusTabs").addEventListener("click", (e) => {
+          const tab = e.target.closest(".queue-tab");
+          if (!tab) return;
+          state.plantStatusFilter = tab.dataset.pstatus;
+          $("plantStatusTabs").querySelectorAll(".queue-tab").forEach(t => t.classList.toggle("active", t === tab));
+          renderPlantSheetsList();
+        });
         $("filterPlantSelect").addEventListener("change", renderPlantSheetsList);
-        $("filterStatusSelect").addEventListener("change", renderPlantSheetsList);
         $("filterStyleSearch").addEventListener("input", renderPlantSheetsList);
 
         // Central IE: Approval Queue
@@ -2732,14 +3161,6 @@
             saveMasterRate(req.plant, op.opType || req.opType, "", op.ratePerMin);
             return;
           }
-          const saveRowBtn = e.target.closest(".js-save-row-master");
-          if (saveRowBtn) {
-            const req = state.requests.find(r => r.id === saveRowBtn.dataset.reqId);
-            const op = req && req.ops[parseInt(saveRowBtn.dataset.opIdx, 10)];
-            if (!op || !op.ratePerMin || op.ratePerMin <= 0) return toast("Enter a valid Rate/min (LKR) first.", "warning");
-            saveMasterRate(req.plant, op.opType || req.opType, op.desc, op.ratePerMin);
-            return;
-          }
           const approveBtn = e.target.closest(".js-approve-req");
           if (approveBtn) {
             const req = state.requests.find(r => r.id === approveBtn.dataset.id);
@@ -2747,34 +3168,26 @@
             if (req.ops.some(o => !o.ratePerMin || o.ratePerMin <= 0)) {
               return toast("Every operation must have a valid LKR/min rate before approval.", "error");
             }
+            pushUndoSnapshot(`Approve "${req.styleCode}"`);
             req.status = "Approved";
             req.approvedBy = state.currentUser ? state.currentUser.name : "Central IE";
             req.approvedAt = new Date().toISOString();
             saveState(true);
             renderAll();
-            toast(`Approved "${req.styleCode}". Contractor download unlocked.`, "success");
+            toast(`Approved "${req.styleCode}". Contractor download unlocked.`, "success", true);
             return;
           }
           const rejectBtn = e.target.closest(".js-reject-req");
           if (rejectBtn) {
             const req = state.requests.find(r => r.id === rejectBtn.dataset.id);
             if (!req) return;
+            pushUndoSnapshot(`Reject "${req.styleCode}"`);
             req.status = "Rejected";
             req.approvedBy = state.currentUser ? state.currentUser.name : "Central IE";
             req.approvedAt = new Date().toISOString();
             saveState(true);
             renderAll();
-            toast(`Rejected "${req.styleCode}".`, "warning");
-            return;
-          }
-          const delBtn = e.target.closest(".js-delete-req");
-          if (delBtn) {
-            askConfirm("Delete Rate Sheet", "Permanently delete this rate sheet?", () => {
-              state.requests = state.requests.filter(r => r.id !== delBtn.dataset.id);
-              saveState(true);
-              renderAll();
-              toast("Rate sheet deleted.", "info");
-            });
+            toast(`Rejected "${req.styleCode}".`, "warning", true);
           }
         });
 
@@ -2809,11 +3222,12 @@
           const btn = e.target.closest(".js-del-optype");
           if (!btn) return;
           const target = btn.dataset.optype;
-          askConfirm("Remove Operation Type", `Remove "${target}" from the dropdown list?`, () => {
+          askPinConfirm("Delete Operation Type", `Enter PIN to remove "${target}" from the dropdown list.`, () => {
+            pushUndoSnapshot(`Delete type "${target}"`);
             state.operationTypes = state.operationTypes.filter(t => norm(t) !== norm(target));
             saveState(true);
             renderAll();
-            toast(`Removed "${target}".`, "info");
+            toast(`Removed "${target}".`, "info", true);
           });
         });
 
@@ -2831,6 +3245,17 @@
           $("ratesListView").classList.remove("hidden");
           $("ratesMatrixView").classList.add("hidden");
         });
+        const resetRateForm = () => {
+          $("editingRateId").value = "";
+          $("rateFormTitle").textContent = "Manage operation rates";
+          $("ratePlantSelect").value = "All Plants";
+          $("rateOpTypeSelect").value = "";
+          $("rateCustomOpTypeInput").value = "";
+          $("rateCustomOpTypeWrap").classList.add("hidden");
+          $("rateOpNameInput").value = "";
+          $("ratePerMinInput").value = "";
+          $("btnDeleteSelectedRate").classList.add("hidden");
+        };
         $("ratesMatrixTbody").addEventListener("click", (e) => {
           const cell = e.target.closest(".js-matrix-cell");
           if (!cell) return;
@@ -2841,28 +3266,30 @@
           $("rateCustomOpTypeWrap").classList.add("hidden");
           $("rateOpNameInput").value = "";
           $("ratePerMinInput").value = cell.dataset.rate || "";
+          $("btnDeleteSelectedRate").classList.toggle("hidden", !cell.dataset.id);
           $("ratePerMinInput").focus();
         });
         $("btnSaveMasterRate").addEventListener("click", () => {
           saveMasterRate($("ratePlantSelect").value, getSelectedRateOpType(), $("rateOpNameInput").value, $("ratePerMinInput").value, $("editingRateId").value);
-          $("editingRateId").value = "";
-          $("rateFormTitle").textContent = "Manage operation rates";
-          $("rateCustomOpTypeInput").value = "";
-          $("rateCustomOpTypeWrap").classList.add("hidden");
-          $("rateOpNameInput").value = "";
-          $("ratePerMinInput").value = "";
+          resetRateForm();
         });
-        $("btnClearRateForm").addEventListener("click", () => {
-          $("editingRateId").value = "";
-          $("rateFormTitle").textContent = "Manage operation rates";
-          $("ratePlantSelect").value = "All Plants";
-          $("rateOpTypeSelect").value = "";
-          $("rateCustomOpTypeInput").value = "";
-          $("rateCustomOpTypeWrap").classList.add("hidden");
-          $("rateOpNameInput").value = "";
-          $("ratePerMinInput").value = "";
+        $("btnDeleteSelectedRate").addEventListener("click", () => {
+          const rid = $("editingRateId").value;
+          if (!rid) return;
+          const r = state.rates.find(x => x.id === rid);
+          if (!r) return;
+          askPinConfirm("Delete Master Rate", `Enter PIN to delete ${r.plant} • ${r.opType} rate (LKR ${Number(r.ratePerMin).toFixed(2)}/min).`, () => {
+            pushUndoSnapshot(`Delete rate (${r.plant} - ${r.opType})`);
+            state.rates = state.rates.filter(x => x.id !== rid);
+            resetRateForm();
+            saveState(true);
+            renderAll();
+            toast("Master rate deleted.", "info", true);
+          });
         });
+        $("btnClearRateForm").addEventListener("click", resetRateForm);
         $("btnLoadSampleRates").addEventListener("click", () => {
+          pushUndoSnapshot("Load sample rates");
           [
             { plant: "All Plants", opType: "Cutting", opName: "", ratePerMin: 2.80 },
             { plant: "All Plants", opType: "Marking", opName: "", ratePerMin: 2.50 },
@@ -2873,7 +3300,7 @@
           recalcPendingRequestsFromMaster();
           saveState(true);
           renderAll();
-          toast("Sample master rates loaded.", "success");
+          toast("Sample master rates loaded.", "success", true);
         });
         $("filterMasterPlant").addEventListener("change", renderMasterRatesTable);
         $("filterMasterSearch").addEventListener("input", renderMasterRatesTable);
@@ -2890,55 +3317,60 @@
             $("rateCustomOpTypeWrap").classList.add("hidden");
             $("rateOpNameInput").value = r.opName || "";
             $("ratePerMinInput").value = r.ratePerMin;
+            $("btnDeleteSelectedRate").classList.remove("hidden");
             $("ratePerMinInput").focus();
           }
           const delBtn = e.target.closest(".js-del-rate");
           if (delBtn) {
-            askConfirm("Delete Master Rate", "Remove this saved master rate?", () => {
-              state.rates = state.rates.filter(x => x.id !== delBtn.dataset.id);
+            const r = state.rates.find(x => x.id === delBtn.dataset.id);
+            if (!r) return;
+            askPinConfirm("Delete Master Rate", `Enter PIN to delete ${r.plant} • ${r.opType} rate.`, () => {
+              pushUndoSnapshot(`Delete rate (${r.plant} - ${r.opType})`);
+              state.rates = state.rates.filter(x => x.id !== r.id);
               saveState(true);
               renderAll();
-              toast("Master rate deleted.", "info");
+              toast("Master rate deleted.", "info", true);
             });
           }
         });
 
-        // Central IE: Logo & Team PIN Management
-        $("btnUploadCustomLogo").addEventListener("click", () => $("customLogoFileInput").click());
-        $("customLogoFileInput").addEventListener("change", (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            if (typeof ev.target.result === "string" && ev.target.result.startsWith("data:image/")) {
-              state.customLogo = ev.target.result;
-              saveState(true);
-              renderLogo();
-              toast("Custom DSI logo updated.", "success");
-            }
-          };
-          reader.readAsDataURL(file);
-          e.target.value = "";
-        });
-        $("btnResetDefaultLogo").addEventListener("click", () => {
-          state.customLogo = "";
-          saveState(true);
-          renderLogo();
-          toast("Reset to default DSI badge.", "info");
-        });
-
+        // Central IE: Team PIN Management
         $("teamPinsTbody").addEventListener("click", (e) => {
-          const btn = e.target.closest(".js-save-user-pin");
-          if (!btn) return;
-          const uidVal = btn.dataset.uid;
-          const inp = $("teamPinsTbody").querySelector(`.js-user-pin-input[data-uid="${uidVal}"]`);
-          const newPin = inp ? inp.value.trim() : "";
-          if (!newPin || newPin.length < 4) return toast("PIN must be at least 4 characters.", "warning");
-          const user = state.users.find(u => u.id === uidVal);
-          if (user) {
-            user.pin = newPin;
-            saveState(true);
-            toast(`Updated PIN for ${user.name}.`, "success");
+          const eyeBtn = e.target.closest(".js-toggle-row-pin");
+          if (eyeBtn) {
+            const inp = $("teamPinsTbody").querySelector(`.js-user-pin-input[data-uid="${eyeBtn.dataset.uid}"]`);
+            if (inp) inp.type = inp.type === "password" ? "text" : "password";
+            return;
+          }
+          const saveBtn = e.target.closest(".js-save-user-pin");
+          if (saveBtn) {
+            const uidVal = saveBtn.dataset.uid;
+            const inp = $("teamPinsTbody").querySelector(`.js-user-pin-input[data-uid="${uidVal}"]`);
+            const newPin = inp ? inp.value.trim() : "";
+            if (!newPin || newPin.length < 4) return toast("PIN must be at least 4 characters.", "warning");
+            const user = state.users.find(u => u.id === uidVal);
+            if (user) {
+              pushUndoSnapshot(`Update PIN (${user.name})`);
+              user.pin = newPin;
+              saveState(true);
+              toast(`Updated PIN for ${user.name}.`, "success", true);
+            }
+            return;
+          }
+          const delUserBtn = e.target.closest(".js-del-user");
+          if (delUserBtn) {
+            const user = state.users.find(u => u.id === delUserBtn.dataset.uid);
+            if (!user) return;
+            if (state.currentUser && user.id === state.currentUser.id) {
+              return toast("You cannot delete your own currently signed-in account.", "error");
+            }
+            askPinConfirm("Delete Team Member", `Enter PIN to remove "${user.name}" from portal access.`, () => {
+              pushUndoSnapshot(`Delete user (${user.name})`);
+              state.users = state.users.filter(u => u.id !== user.id);
+              saveState(true);
+              renderAll();
+              toast(`Removed ${user.name}.`, "info", true);
+            });
           }
         });
         $("btnAddNewUser").addEventListener("click", () => {
@@ -2947,6 +3379,7 @@
           const pin = $("newUserPin").value.trim();
           if (!name) return toast("Enter the new team member's name.", "warning");
           if (!pin || pin.length < 4) return toast("Enter a PIN (min 4 characters).", "warning");
+          pushUndoSnapshot(`Add user (${name})`);
           state.users.push({
             id: uid("u"),
             name,
@@ -2958,14 +3391,15 @@
           $("newUserPin").value = "";
           saveState(true);
           renderAll();
-          toast(`Added ${name}.`, "success");
+          toast(`Added ${name}.`, "success", true);
         });
         $("btnResetAllPins").addEventListener("click", () => {
-          askConfirm("Reset Default PINs", "Reset all 12 default team member PINs back to their original values?", () => {
+          askPinConfirm("Reset Default PINs", "Enter PIN to reset all 12 default team member PINs back to their original values.", () => {
+            pushUndoSnapshot("Reset default PINs");
             state.users = DEFAULT_USERS.map(u => ({ ...u }));
             saveState(true);
             renderAll();
-            toast("All default PINs restored.", "warning");
+            toast("All default PINs restored.", "warning", true);
           });
         });
 
@@ -3001,15 +3435,41 @@
           const reader = new FileReader();
           reader.onload = (ev) => {
             try {
+              pushUndoSnapshot("Import JSON backup");
               applyLoadedData(JSON.parse(ev.target.result));
               saveState(true);
               renderAll();
               closeModal("syncModal");
-              toast("JSON backup imported.", "success");
+              toast("JSON backup imported.", "success", true);
             } catch (err) { toast("Invalid JSON backup file.", "error"); }
           };
           reader.readAsText(file);
           e.target.value = "";
+        });
+
+        // Built-In Smart Chatbot (DSI IE Assistant)
+        $("chatFab").addEventListener("click", () => {
+          initChatIfNeeded();
+          $("chatDrawer").classList.toggle("open");
+          if ($("chatDrawer").classList.contains("open")) $("chatInput").focus();
+        });
+        $("btnCloseChat").addEventListener("click", () => $("chatDrawer").classList.remove("open"));
+        const handleChatSend = (text) => {
+          const clean = String(text || "").trim();
+          if (!clean) return;
+          appendChatMessage(clean, "user");
+          const reply = answerChatQuery(clean);
+          setTimeout(() => appendChatMessage(reply, "bot"), 120);
+        };
+        $("chatForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const val = $("chatInput").value;
+          $("chatInput").value = "";
+          handleChatSend(val);
+        });
+        $("chatChips").addEventListener("click", (e) => {
+          const chip = e.target.closest(".chat-chip");
+          if (chip) handleChatSend(chip.dataset.query);
         });
       }
 
