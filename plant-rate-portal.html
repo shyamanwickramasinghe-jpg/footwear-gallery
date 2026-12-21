@@ -3740,7 +3740,308 @@
   } else {
     init();
   }
-   })();
+  })();
+  </script>
+  <!-- EXCEL GRID PASTE PATCH -->
+  <script>
+  (function () {
+    function initExcelPasteGrid() {
+      const textarea = Array.from(document.querySelectorAll('textarea')).find((ta) => {
+        const ph = (ta.placeholder || '').toLowerCase();
+        const box = ta.closest('section, .card, div');
+        const txt = box ? box.textContent : '';
+        return ph.includes('zigzag') || txt.includes('Excel Bulk Paste');
+      });
+      if (!textarea || textarea.dataset.excelGridUpgraded) return;
+      textarea.dataset.excelGridUpgraded = '1';
+
+      // Inject dark Excel-grid styles
+      if (!document.getElementById('dsiExcelGridStyles')) {
+        const style = document.createElement('style');
+        style.id = 'dsiExcelGridStyles';
+        style.textContent = `
+          .dsi-xl-wrap {
+            border: 1px solid #334155;
+            border-radius: 10px;
+            background: #0b1220;
+            overflow: hidden;
+            margin-bottom: 12px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+          }
+          .dsi-xl-scroll {
+            max-height: 290px;
+            overflow-y: auto;
+            overflow-x: auto;
+          }
+          .dsi-xl-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+            font-size: 13px;
+          }
+          .dsi-xl-table th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #172033;
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 8px 10px;
+            border-right: 1px solid #334155;
+            border-bottom: 1px solid #334155;
+            text-align: left;
+            user-select: none;
+          }
+          .dsi-xl-table th:last-child,
+          .dsi-xl-table td:last-child { border-right: none; }
+          .dsi-xl-table th.col-no,
+          .dsi-xl-table td.col-no { width: 46px; text-align: center; color: #64748b; background: #11192b; }
+          .dsi-xl-table th.col-smv { width: 120px; text-align: right; }
+          .dsi-xl-table th.col-del,
+          .dsi-xl-table td.col-del { width: 40px; text-align: center; }
+          .dsi-xl-table td {
+            padding: 0;
+            border-right: 1px solid #334155;
+            border-bottom: 1px solid #334155;
+            background: #0b1220;
+          }
+          .dsi-xl-table tbody tr:nth-child(even) td:not(.col-no) { background: #0e1627; }
+          .dsi-xl-table tbody tr:hover td:not(.col-no) { background: #132038; }
+          .dsi-xl-cell {
+            width: 100%;
+            box-sizing: border-box;
+            background: transparent;
+            border: 2px solid transparent;
+            color: #f1f5f9;
+            font-family: inherit;
+            font-size: 13px;
+            padding: 7px 10px;
+            outline: none;
+          }
+          .dsi-xl-cell::placeholder { color: #475569; }
+          .dsi-xl-cell:focus {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.08);
+          }
+          .dsi-xl-cell.is-smv {
+            text-align: right;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          }
+          .dsi-xl-del {
+            background: transparent;
+            border: none;
+            color: #64748b;
+            font-size: 15px;
+            cursor: pointer;
+            width: 100%;
+            height: 32px;
+            line-height: 1;
+          }
+          .dsi-xl-del:hover { color: #f87171; background: rgba(248, 113, 113, 0.12); }
+          .dsi-xl-foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 7px 12px;
+            background: #11192b;
+            border-top: 1px solid #334155;
+            font-size: 12px;
+            color: #94a3b8;
+          }
+          .dsi-xl-foot strong { color: #e2e8f0; }
+        `;
+        document.head.appendChild(style);
+      }
+
+      // Hide original textarea while keeping it synced for "Add pasted rows"
+      textarea.style.display = 'none';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'dsi-xl-wrap';
+      wrap.innerHTML = `
+        <div class="dsi-xl-scroll">
+          <table class="dsi-xl-table">
+            <thead>
+              <tr>
+                <th class="col-no">#</th>
+                <th>Operation Description</th>
+                <th class="col-smv">SMV (Min)</th>
+                <th class="col-del">×</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="dsi-xl-foot">
+          <span class="dsi-xl-status">Click any cell and press <strong>Ctrl+V</strong> (or Right-Click → Paste) from Excel</span>
+          <span class="dsi-xl-total">Total SMV: <strong>0.0000</strong></span>
+        </div>
+      `;
+      textarea.parentNode.insertBefore(wrap, textarea);
+
+      const tbody = wrap.querySelector('tbody');
+      const statusEl = wrap.querySelector('.dsi-xl-status');
+      const totalEl = wrap.querySelector('.dsi-xl-total');
+      let rows = [];
+
+      function isHeaderRow(cells) {
+        const joined = cells.join(' ').toLowerCase();
+        const hasNumber = cells.some((c) => /^\d+(\.\d+)?$/.test(c.replace(/,/g, '')));
+        return !hasNumber && (joined.includes('operation') || joined.includes('smv') || joined.includes('description'));
+      }
+
+      function parseExcelText(text) {
+        const parsed = [];
+        const lines = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+        for (const rawLine of lines) {
+          if (!rawLine.trim()) continue;
+          let cols = rawLine.split('\t').map((c) => c.trim()).filter((c) => c !== '');
+          if (cols.length === 0) continue;
+          if (isHeaderRow(cols)) continue;
+
+          // Handle 3-column copy (No | Operation | SMV)
+          if (cols.length >= 3 && /^\d+$/.test(cols[0])) {
+            cols = cols.slice(1);
+          }
+
+          let op = '';
+          let smv = '';
+          if (cols.length >= 2) {
+            const last = cols[cols.length - 1].replace(/,/g, '');
+            if (/^\d+(\.\d+)?$/.test(last)) {
+              smv = last;
+              op = cols.slice(0, -1).join(' ');
+            } else {
+              op = cols[0];
+              smv = cols[1];
+            }
+          } else {
+            const m = cols[0].match(/^(.*?)\s+(\d+(?:\.\d+)?)$/);
+            if (m) {
+              op = m[1].trim();
+              smv = m[2].trim();
+            } else {
+              op = cols[0];
+              smv = '';
+            }
+          }
+          if (op || smv) parsed.push({ op, smv });
+        }
+        return parsed;
+      }
+
+      function syncTextarea() {
+        const valid = rows.filter((r) => r.op.trim() !== '' || r.smv.trim() !== '');
+        textarea.value = valid.map((r) => `${r.op.trim()}\t${r.smv.trim()}`).join('\n');
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+
+        const total = valid.reduce((sum, r) => {
+          const n = parseFloat(r.smv);
+          return sum + (Number.isFinite(n) ? n : 0);
+        }, 0);
+
+        if (valid.length === 0) {
+          statusEl.innerHTML = 'Click any cell and press <strong>Ctrl+V</strong> (or Right-Click → Paste) from Excel';
+        } else {
+          statusEl.innerHTML = `<strong>${valid.length}</strong> row${valid.length === 1 ? '' : 's'} ready — click <strong>Add pasted rows</strong> to insert`;
+        }
+        totalEl.innerHTML = `Total SMV: <strong>${total.toFixed(4)}</strong>`;
+      }
+
+      function renderGrid() {
+        tbody.innerHTML = '';
+        const displayRows = rows.length > 0
+          ? rows
+          : [{ op: '', smv: '' }, { op: '', smv: '' }, { op: '', smv: '' }];
+
+        displayRows.forEach((row, idx) => {
+          const tr = document.createElement('tr');
+          const isPlaceholderMode = rows.length === 0;
+          tr.innerHTML = `
+            <td class="col-no">${idx + 1}</td>
+            <td><input type="text" class="dsi-xl-cell is-op" data-idx="${idx}" placeholder="${isPlaceholderMode && idx === 0 ? 'Paste from Excel here (Ctrl+V)...' : ''}"></td>
+            <td><input type="text" class="dsi-xl-cell is-smv" data-idx="${idx}" placeholder="${isPlaceholderMode && idx === 0 ? '0.000' : ''}"></td>
+            <td class="col-del">${isPlaceholderMode ? '' : `<button type="button" class="dsi-xl-del" data-idx="${idx}" title="Remove row">×</button>`}</td>
+          `;
+          tr.querySelector('.is-op').value = row.op;
+          tr.querySelector('.is-smv').value = row.smv;
+          tbody.appendChild(tr);
+        });
+        syncTextarea();
+      }
+
+      // Handle Excel paste anywhere in the bordered grid
+      wrap.addEventListener('paste', (e) => {
+        const clip = (e.clipboardData || window.clipboardData).getData('text/plain');
+        if (!clip) return;
+        const isExcelMulti = clip.includes('\t') || clip.includes('\n');
+        if (!isExcelMulti && rows.length > 0) return; // allow normal single-word paste while editing a cell
+
+        e.preventDefault();
+        const parsed = parseExcelText(clip);
+        if (parsed.length > 0) {
+          rows = parsed;
+          renderGrid();
+        }
+      });
+
+      // Live edits inside cells
+      tbody.addEventListener('input', (e) => {
+        const inp = e.target.closest('.dsi-xl-cell');
+        if (!inp) return;
+        const idx = Number(inp.dataset.idx);
+        if (rows.length === 0) {
+          rows = [{ op: '', smv: '' }, { op: '', smv: '' }, { op: '', smv: '' }];
+        }
+        if (!rows[idx]) rows[idx] = { op: '', smv: '' };
+        if (inp.classList.contains('is-op')) rows[idx].op = inp.value;
+        if (inp.classList.contains('is-smv')) rows[idx].smv = inp.value;
+        syncTextarea();
+      });
+
+      // Delete individual row before adding
+      tbody.addEventListener('click', (e) => {
+        const btn = e.target.closest('.dsi-xl-del');
+        if (!btn) return;
+        rows.splice(Number(btn.dataset.idx), 1);
+        renderGrid();
+      });
+
+      // Keep grid in sync when "Clear paste box" or "Add pasted rows" is clicked
+      const card = textarea.closest('section, .card, div') || document;
+      card.querySelectorAll('button').forEach((btn) => {
+        const label = (btn.textContent || '').toLowerCase();
+        if (label.includes('clear paste')) {
+          btn.addEventListener('click', () => {
+            rows = [];
+            renderGrid();
+          });
+        } else if (label.includes('add pasted')) {
+          btn.addEventListener('click', () => {
+            setTimeout(() => {
+              if (!textarea.value.trim()) {
+                rows = [];
+                renderGrid();
+              }
+            }, 80);
+          });
+        }
+      });
+
+      renderGrid();
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initExcelPasteGrid);
+    } else {
+      initExcelPasteGrid();
+    }
+  })();
   </script>
 </body>
 </html>
