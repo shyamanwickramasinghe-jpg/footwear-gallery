@@ -135,8 +135,15 @@
     }
 
     .login-banner .dsi-logo-wrap {
-      height: 44px;
-      margin: 0 auto 0.75rem;
+      width: 110px;
+      height: 42px;
+      display: block;
+      margin: 0 auto 12px;
+    }
+    .login-banner .dsi-logo-svg,
+    .login-banner .dsi-logo-img {
+      width: 100%;
+      height: 100%;
     }
     .login-banner .dsi-logo-svg,
     .login-banner .dsi-logo-img {
@@ -181,6 +188,92 @@
       align-items: stretch;
     }
 
+    .pin-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pin-input-wrap .input {
+      padding-right: 2.5rem;
+    }
+    .pin-eye-btn {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 0.25rem 0.4rem;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+    .pin-eye-btn:hover { color: var(--text-primary); }
+
+    .remember-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      font-size: 0.82rem;
+    }
+    .remember-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      cursor: pointer;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+    .remember-label input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--dsi-red);
+      cursor: pointer;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent-blue);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      text-decoration: underline;
+    }
+    .link-btn:hover { opacity: 0.85; }
+
+    .matrix-cell {
+      cursor: pointer;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      transition: background var(--transition);
+    }
+    .matrix-cell:hover {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+    }
+    .optype-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-strong);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .optype-chip button {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 0;
+      line-height: 1;
+    }
+
     /* ==========================================================================
        TOP NAVIGATION BAR
        ========================================================================== */
@@ -215,6 +308,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      width: 96px;
       height: 36px;
       background: #001464;
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -228,8 +322,8 @@
     .dsi-logo-svg,
     .dsi-logo-img {
       display: block;
-      height: 36px;
-      width: auto;
+      width: 100%;
+      height: 100%;
       object-fit: contain;
     }
 
@@ -742,6 +836,51 @@
     }
     .stat-chip span { color: var(--text-secondary); font-weight: 500; margin-right: 0.35rem; }
 
+    /* Operation Type Chips & Rate Matrix */
+    .op-type-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+    .op-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-strong);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .op-chip button {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      padding: 0;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+    .matrix-cell {
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .matrix-cell:hover {
+      background: var(--accent-blue-soft) !important;
+      color: var(--accent-blue);
+    }
+    .matrix-cell.has-rate { font-weight: 700; color: var(--text-primary); }
+    .matrix-cell.empty-rate { color: var(--text-muted); font-size: 0.78rem; }
+    .source-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      padding: 0.12rem 0.42rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      margin-top: 0.2rem;
+    }
+
     /* ==========================================================================
        MODALS, LIGHTBOX & TOASTS
        ========================================================================== */
@@ -847,19 +986,34 @@
       <div class="login-body">
         <div id="loginErrorBox" class="login-error hidden"></div>
 
-        <div class="field">
-          <label for="loginUserSelect">Select Team Member <span class="req">*</span></label>
-          <select id="loginUserSelect" class="select"></select>
-        </div>
+        <form id="loginForm" autocomplete="on">
+          <input type="text" id="loginUsernameHidden" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;" />
 
-        <div class="field">
-          <label for="loginPinInput">Personal PIN <span class="req">*</span></label>
-          <input type="password" id="loginPinInput" class="input" placeholder="Enter your PIN" maxlength="12" autocomplete="off" />
-        </div>
+          <div class="field">
+            <label for="loginUserSelect">Select Team Member <span class="req">*</span></label>
+            <select id="loginUserSelect" class="select"></select>
+          </div>
 
-        <button type="button" class="btn btn-primary" id="btnSignIn" style="width:100%;padding:0.65rem;">
-          Sign In to Portal
-        </button>
+          <div class="field">
+            <label for="loginPinInput">Personal PIN <span class="req">*</span></label>
+            <div class="pin-input-wrap">
+              <input type="password" id="loginPinInput" name="password" class="input" placeholder="Enter your PIN" maxlength="12" autocomplete="current-password" />
+              <button type="button" class="pin-eye-btn" id="btnToggleLoginPin" title="Show / Hide PIN">👁</button>
+            </div>
+          </div>
+
+          <div class="remember-row">
+            <label class="remember-label">
+              <input type="checkbox" id="loginRememberCheck" checked />
+              <span>Remember my PIN &amp; stay signed in</span>
+            </label>
+            <button type="button" class="link-btn hidden" id="btnForgetSavedPin">Forget saved PIN</button>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="btnSignIn" style="width:100%;padding:0.65rem;">
+            Sign In to Portal
+          </button>
+        </form>
 
         <div class="login-sync-bar">
           <button type="button" class="btn btn-secondary btn-sm" id="btnLoginLinkFile" style="width:100%;">
@@ -961,21 +1115,19 @@
 
                 <div class="field">
                   <label for="opTypeSelect">Operation type <span class="req">*</span></label>
-                  <select id="opTypeSelect" class="select">
-                    <option value="">Select operation type</option>
-                    <option value="Cutting">Cutting</option>
-                    <option value="Marking">Marking</option>
-                    <option value="Printing">Printing</option>
-                    <option value="Sewing">Sewing</option>
-                    <option value="Assembly">Assembly</option>
-                    <option value="Other">Other</option>
-                  </select>
+                  <select id="opTypeSelect" class="select"></select>
                 </div>
               </div>
 
               <div class="field hidden" id="customOpTypeWrap">
                 <label for="customOpTypeInput">Custom operation type <span class="req">*</span></label>
-                <input type="text" id="customOpTypeInput" class="input" placeholder="Enter custom operation type" />
+                <div style="display:flex;gap:0.5rem;">
+                  <input type="text" id="customOpTypeInput" class="input" placeholder="Enter new operation type (e.g. Embossing)" />
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnAddCustomOpType">+ Add to list</button>
+                </div>
+                <div class="helper">Automatically saved to the dropdown list for future requests.</div>
+              </div>
+                <div class="helper">Press Enter or click "+ Add to list" to save this operation type for all plants.</div>
               </div>
 
               <div class="field">
@@ -1170,15 +1322,16 @@
                 </div>
 
                 <div class="field">
-                  <label for="rateOpTypeInput">Operation type <span class="req">*</span></label>
-                  <input type="text" id="rateOpTypeInput" class="input" list="opTypeDatalist" placeholder="e.g. Sewing" />
-                  <datalist id="opTypeDatalist">
-                    <option value="Cutting"></option>
-                    <option value="Marking"></option>
-                    <option value="Printing"></option>
-                    <option value="Sewing"></option>
-                    <option value="Assembly"></option>
-                  </datalist>
+                  <label for="rateOpTypeSelect">Operation type <span class="req">*</span></label>
+                  <select id="rateOpTypeSelect" class="select"></select>
+                </div>
+              </div>
+
+              <div class="field hidden" id="rateCustomOpTypeWrap">
+                <label for="rateCustomOpTypeInput">Custom operation type <span class="req">*</span></label>
+                <div style="display:flex;gap:0.5rem;">
+                  <input type="text" id="rateCustomOpTypeInput" class="input" placeholder="Enter new operation type" />
+                  <button type="button" class="btn btn-primary btn-sm" id="btnAddRateCustomOpType">+ Add to list</button>
                 </div>
               </div>
 
@@ -1197,6 +1350,16 @@
                 <button type="button" class="btn btn-primary" id="btnSaveMasterRate">Save operation rate</button>
                 <button type="button" class="btn btn-secondary" id="btnClearRateForm">Clear fields</button>
               </div>
+
+              <div class="divider"></div>
+              <div>
+                <label style="font-size:0.82rem;font-weight:700;display:block;margin-bottom:0.35rem;">Manage Operation Types</label>
+                <div style="display:flex;gap:0.45rem;">
+                  <input type="text" id="newOpTypeQuickInput" class="input" style="padding:0.4rem 0.65rem;font-size:0.82rem;" placeholder="Add new operation type..." />
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnQuickAddOpType">+ Add</button>
+                </div>
+                <div class="op-type-chips" id="opTypeChipsContainer"></div>
+              </div>
             </div>
           </div>
 
@@ -1206,38 +1369,108 @@
                 <h2>Saved master rates</h2>
                 <p>Priority: Plant+Operation → Plant+Type → All Plants+Operation → All Plants+Type</p>
               </div>
-              <button type="button" class="btn btn-secondary btn-sm hidden" id="btnLoadSampleRates">Load sample rates</button>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+                <div class="queue-tabs">
+                  <button type="button" class="queue-tab active" id="btnViewMatrix">Plant × Type Matrix</button>
+                  <button type="button" class="queue-tab" id="btnViewRatesList">All Saved Rates</button>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm hidden" id="btnLoadSampleRates">Load sample rates</button>
+              </div>
             </div>
             <div class="card-body">
-              <div class="filter-bar">
-                <select id="filterMasterPlant" class="select">
-                  <option value="ALL">All Plants</option>
-                  <option value="All Plants">All Plants (Default)</option>
-                  <option value="MP">MP</option>
-                  <option value="BP">BP</option>
-                  <option value="KP">KP</option>
-                  <option value="SP">SP</option>
-                  <option value="GP">GP</option>
-                  <option value="EPP">EPP</option>
-                </select>
-                <input type="text" id="filterMasterSearch" class="input" placeholder="Search type or operation..." />
+              <!-- MATRIX VIEW -->
+              <div id="ratesMatrixView">
+                <div class="helper" style="margin:0 0 0.65rem;">Click any cell below to add or edit that plant's LKR/min rate for that operation type.</div>
+                <div class="table-wrap" style="max-height:380px;overflow-y:auto;">
+                  <table style="min-width:560px;">
+                    <thead>
+                      <tr>
+                        <th>Operation Type</th>
+                        <th class="center">MP</th>
+                        <th class="center">BP</th>
+                        <th class="center">KP</th>
+                        <th class="center">SP</th>
+                        <th class="center">GP</th>
+                        <th class="center">EPP</th>
+                        <th class="center">All Plants</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ratesMatrixTbody"></tbody>
+                  </table>
+                </div>
               </div>
 
-              <div class="table-wrap" style="max-height:340px;overflow-y:auto;">
-                <table style="min-width:500px;">
-                  <thead>
-                    <tr>
-                      <th>Plant</th>
-                      <th>Operation Type</th>
-                      <th>Specific Operation</th>
-                      <th class="num">Rate/min (LKR)</th>
-                      <th class="center" style="width:105px;">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="masterRatesTbody"></tbody>
-                </table>
+              <!-- LIST VIEW -->
+              <div id="ratesListView" class="hidden">
+                <div class="filter-bar">
+                  <select id="filterMasterPlant" class="select">
+                    <option value="ALL">All Plants</option>
+                    <option value="All Plants">All Plants (Default)</option>
+                    <option value="MP">MP</option>
+                    <option value="BP">BP</option>
+                    <option value="KP">KP</option>
+                    <option value="SP">SP</option>
+                    <option value="GP">GP</option>
+                    <option value="EPP">EPP</option>
+                  </select>
+                  <input type="text" id="filterMasterSearch" class="input" placeholder="Search type or operation..." />
+                </div>
+
+                <div class="table-wrap" style="max-height:340px;overflow-y:auto;">
+                  <table style="min-width:500px;">
+                    <thead>
+                      <tr>
+                        <th>Plant</th>
+                        <th>Operation Type</th>
+                        <th>Specific Operation</th>
+                        <th class="num">Rate/min (LKR)</th>
+                        <th class="center" style="width:105px;">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="masterRatesTbody"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- SECTION B2: PLANT x OPERATION TYPE RATE MATRIX & CUSTOM OPERATION TYPES -->
+        <div class="card" style="margin-top:1.25rem;">
+          <div class="card-header">
+            <div>
+              <h2>Plant × Operation Type Rate Matrix (LKR / min)</h2>
+              <p>Click any cell to set or edit a plant-specific LKR/min rate. Blank cells inherit the "All Plants" default.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table style="min-width:680px;">
+                <thead>
+                  <tr>
+                    <th>Operation Type</th>
+                    <th class="num">All Plants</th>
+                    <th class="num">MP</th>
+                    <th class="num">BP</th>
+                    <th class="num">KP</th>
+                    <th class="num">SP</th>
+                    <th class="num">GP</th>
+                    <th class="num">EPP</th>
+                  </tr>
+                </thead>
+                <tbody id="rateMatrixTbody"></tbody>
+              </table>
+            </div>
+
+            <div class="divider"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.6rem;">
+              <strong style="font-size:0.86rem;">Manage Custom Operation Types</strong>
+              <div style="display:flex;gap:0.45rem;">
+                <input type="text" id="centralNewOpTypeInput" class="input" style="width:210px;padding:0.38rem 0.65rem;font-size:0.82rem;" placeholder="New operation type..." />
+                <button type="button" class="btn btn-primary btn-sm" id="btnCentralAddOpType">+ Add Type</button>
+              </div>
+            </div>
+            <div id="customOpTypesChips" style="display:flex;gap:0.45rem;flex-wrap:wrap;"></div>
           </div>
         </div>
 
@@ -1389,7 +1622,9 @@
          ====================================================================== */
       const STORAGE_KEY = "dsi_foottech_rate_portal_v2";
       const THEME_KEY = "dsi_foottech_theme_v2";
-
+      const SAVED_LOGIN_KEY = "dsi_portal_saved_login_v1";
+      const DEFAULT_OP_TYPES = ["Cutting", "Marking", "Printing", "Sewing", "Assembly"];
+      const PLANTS = ["All Plants", "MP", "BP", "KP", "SP", "GP", "EPP"];
       const DEFAULT_USERS = [
         // Central IE
         { id: "u_shyaman",  name: "Shyaman Wickramasinghe",       role: "CENTRAL", plant: "ALL", pin: "1234" },
@@ -1423,6 +1658,7 @@
         currentUser: null,
         customLogo: "",
         localLogoDetected: false,
+        customOpTypes: [],
         rates: [],
         requests: [],
         queueFilter: "PENDING",
@@ -1519,6 +1755,31 @@
         });
       }
 
+      function mergeOperationTypes(savedTypes) {
+        const list = [...DEFAULT_OP_TYPES];
+        if (Array.isArray(savedTypes)) {
+          savedTypes.forEach(t => {
+            const clean = String(t || "").trim();
+            if (clean && norm(clean) !== "other" && !list.some(x => norm(x) === norm(clean))) {
+              list.push(clean);
+            }
+          });
+        }
+        return list;
+      }
+
+      function addOperationType(typeName, showMsg = false) {
+        const clean = String(typeName || "").trim();
+        if (!clean || norm(clean) === "other") return "";
+        const existing = state.operationTypes.find(t => norm(t) === norm(clean));
+        if (existing) return existing;
+        state.operationTypes.push(clean);
+        saveState(true);
+        renderOpTypeDropdowns();
+        if (showMsg) toast(`Added "${clean}" to Operation Types.`, "success");
+        return clean;
+      }
+
       function loadState() {
         try {
           const savedTheme = localStorage.getItem(THEME_KEY);
@@ -1529,6 +1790,7 @@
             const parsed = JSON.parse(raw);
             state.users = mergeUsers(parsed.users);
             state.customLogo = parsed.customLogo || "";
+            state.customOpTypes = Array.isArray(parsed.customOpTypes) ? parsed.customOpTypes : [];
             state.rates = Array.isArray(parsed.rates) ? parsed.rates : [];
             state.requests = Array.isArray(parsed.requests) ? parsed.requests : [];
           }
@@ -1543,6 +1805,7 @@
           updatedAt: new Date().toISOString(),
           users: state.users,
           customLogo: state.customLogo,
+          customOpTypes: state.customOpTypes,
           rates: state.rates,
           requests: state.requests
         };
@@ -1580,6 +1843,7 @@
             if (Array.isArray(remote.rates)) state.rates = remote.rates;
             if (Array.isArray(remote.requests)) state.requests = remote.requests;
             if (Array.isArray(remote.users)) state.users = mergeUsers(remote.users);
+            if (Array.isArray(remote.customOpTypes)) state.customOpTypes = remote.customOpTypes;
             if (typeof remote.customLogo === "string") state.customLogo = remote.customLogo;
           }
           saveState(false);
@@ -1623,91 +1887,98 @@
       }
 
       /* ======================================================================
-         4-LEVEL PRIORITY MASTER RATE LOOKUP
+         DEVICE-LOCAL SAVED LOGIN (NEVER SYNCED TO ONEDRIVE)
          ====================================================================== */
-      function findMatchingRate(plant, opType, opName) {
-        const p = norm(plant);
-        const t = norm(opType);
-        const o = norm(opName);
-
-        // 1) Exact Plant + Operation Type + Specific Operation Name
-        if (p && t && o) {
-          const r1 = state.rates.find(r => norm(r.plant) === p && norm(r.opType) === t && norm(r.opName) === o);
-          if (r1) return Number(r1.ratePerMin);
-        }
-        // 2) Exact Plant + Operation Type (type-wide)
-        if (p && t) {
-          const r2 = state.rates.find(r => norm(r.plant) === p && norm(r.opType) === t && !norm(r.opName));
-          if (r2) return Number(r2.ratePerMin);
-        }
-        // 3) All Plants + Operation Type + Specific Operation Name
-        if (t && o) {
-          const r3 = state.rates.find(r => norm(r.plant) === "all plants" && norm(r.opType) === t && norm(r.opName) === o);
-          if (r3) return Number(r3.ratePerMin);
-        }
-        // 4) All Plants + Operation Type (type-wide)
-        if (t) {
-          const r4 = state.rates.find(r => norm(r.plant) === "all plants" && norm(r.opType) === t && !norm(r.opName));
-          if (r4) return Number(r4.ratePerMin);
-        }
-        return null;
+      function loadSavedLogin() {
+        try {
+          const raw = localStorage.getItem(SAVED_LOGIN_KEY);
+          if (raw) {
+            const d = JSON.parse(raw);
+            return {
+              autoSignIn: !!d.autoSignIn,
+              lastUserId: d.lastUserId || "",
+              savedPins: (d.savedPins && typeof d.savedPins === "object") ? d.savedPins : {}
+            };
+          }
+        } catch (e) {}
+        return { autoSignIn: false, lastUserId: "", savedPins: {} };
       }
 
-      function recalcPendingRequestsFromMaster() {
-        state.requests.forEach(req => {
-          if (req.status === "Approved" || req.status === "Rejected") return;
-          let missingAny = false;
-          let totalAmt = 0;
-          req.ops.forEach(op => {
-            if (op.ratePerMin === null || op.ratePerMin === "" || Number(op.ratePerMin) <= 0) {
-              const matched = findMatchingRate(req.plant, op.opType || req.opType, op.desc);
-              if (matched !== null) {
-                op.ratePerMin = matched;
-                op.amount = +(op.smv * matched).toFixed(2);
-              } else {
-                missingAny = true;
-              }
-            } else {
-              op.amount = +(op.smv * Number(op.ratePerMin)).toFixed(2);
-            }
-            totalAmt += (op.amount || 0);
-          });
-          req.totalAmount = +totalAmt.toFixed(2);
-          req.status = missingAny ? "Pending Rate" : "Pending Approval";
-        });
+      function saveSavedLogin(obj) {
+        try { localStorage.setItem(SAVED_LOGIN_KEY, JSON.stringify(obj)); } catch (e) {}
+        updateForgetPinVisibility();
+      }
+
+      function updateForgetPinVisibility() {
+        const saved = loadSavedLogin();
+        const hasAny = Object.keys(saved.savedPins).length > 0 || saved.autoSignIn;
+        $("btnForgetSavedPin").classList.toggle("hidden", !hasAny);
+      }
+
+      function tryAutoSignIn() {
+        const saved = loadSavedLogin();
+        if (!saved.autoSignIn || !saved.lastUserId) return;
+        const user = state.users.find(u => u.id === saved.lastUserId);
+        const savedPin = saved.savedPins[saved.lastUserId];
+        if (user && savedPin && String(savedPin) === String(user.pin)) {
+          completeSignIn(user, true);
+        }
+      }
+
+      function completeSignIn(user, isAuto = false) {
+        $("loginErrorBox").classList.add("hidden");
+        $("loginPinInput").value = "";
+        state.currentUser = user;
+
+        $("loginScreen").classList.add("hidden");
+        $("portalShell").classList.remove("hidden");
+
+        applyRolePermissions();
+        switchTab("plant");
+        renderAll();
+        toast(isAuto ? `Signed in automatically as ${user.name}` : `Welcome, ${user.name}!`, "success");
+
+        if (isCentral()) {
+          showPendingAlertIfAny();
+        }
       }
 
       /* ======================================================================
-         BRAND LOGO & THEME
+         OPERATION TYPES (PERSISTENT AUTO-ADD)
          ====================================================================== */
-      function renderBrandLogo() {
-        const html = state.customLogo
-          ? `<img src="${state.customLogo}" class="dsi-logo-img" alt="DSI Logo" />`
-          : (state.localLogoDetected
-              ? `<img src="dsi-logo.png" class="dsi-logo-img" alt="DSI Logo" />`
-              : OFFICIAL_DSI_SVG);
-        $("loginLogoContainer").innerHTML = html;
-        $("brandLogoContainer").innerHTML = html;
-        $("settingsLogoPreview").innerHTML = html;
+      function getAllOpTypes() {
+        const set = new Map();
+        DEFAULT_OP_TYPES.forEach(t => set.set(norm(t), t));
+        state.customOpTypes.forEach(t => { if (t && t.trim()) set.set(norm(t), t.trim()); });
+        state.rates.forEach(r => { if (r.opType && r.opType.trim()) set.set(norm(r.opType), r.opType.trim()); });
+        return Array.from(set.values());
       }
 
-      function probeLocalDsiLogo() {
-        if (state.customLogo) return;
-        const img = new Image();
-        img.onload = () => { state.localLogoDetected = true; renderBrandLogo(); };
-        img.onerror = () => { state.localLogoDetected = false; };
-        img.src = "dsi-logo.png";
-      }
-
-      function applyTheme() {
-        document.documentElement.setAttribute("data-theme", state.theme);
-        if (state.theme === "dark") {
-          $("themeIcon").textContent = "☀️";
-          $("themeLabel").textContent = "Light Mode";
-        } else {
-          $("themeIcon").textContent = "🌙";
-          $("themeLabel").textContent = "Dark Mode";
+      function ensureOpTypeSaved(typeName, showMsg = false) {
+        const clean = String(typeName || "").trim();
+        if (!clean || norm(clean) === "other") return false;
+        const exists = getAllOpTypes().some(t => norm(t) === norm(clean));
+        if (!exists) {
+          state.customOpTypes.push(clean);
+          saveState(true);
+          renderOpTypeControls(clean);
+          if (showMsg) toast(`Added "${clean}" to Operation Types.`, "success");
+          return true;
         }
+        return false;
+      }
+
+      function renderOpTypeControls(selectVal = null) {
+        const types = getAllOpTypes();
+        const sel = $("opTypeSelect");
+        const prev = selectVal !== null ? selectVal : sel.value;
+
+        sel.innerHTML = `<option value="">Select operation type</option>` +
+          types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("") +
+          `<option value="Other">Other</option>`;
+        if (prev && (types.includes(prev) || prev === "Other")) sel.value = prev;
+
+        $("opTypeDatalist").innerHTML = types.map(t => `<option value="${escapeHtml(t)}"></option>`).join("");
       }
 
       /* ======================================================================
@@ -1737,9 +2008,11 @@
           sel.appendChild(og);
         });
         if (currentVal) sel.value = currentVal;
+        updateForgetPinVisibility();
       }
 
-      function handleSignIn() {
+      function handleSignIn(e) {
+        if (e) e.preventDefault();
         const userId = $("loginUserSelect").value;
         const enteredPin = $("loginPinInput").value.trim();
         const errBox = $("loginErrorBox");
@@ -1756,29 +2029,32 @@
           return;
         }
 
-        errBox.classList.add("hidden");
-        $("loginPinInput").value = "";
-        state.currentUser = user;
-
-        $("loginScreen").classList.add("hidden");
-        $("portalShell").classList.remove("hidden");
-
-        applyRolePermissions();
-        switchTab("plant");
-        renderAll();
-        toast(`Welcome, ${user.name}!`, "success");
-
-        if (isCentral()) {
-          showPendingAlertIfAny();
+        const remember = $("loginRememberCheck").checked;
+        const saved = loadSavedLogin();
+        if (remember) {
+          saved.autoSignIn = true;
+          saved.lastUserId = user.id;
+          saved.savedPins[user.id] = enteredPin;
+        } else {
+          saved.autoSignIn = false;
+          delete saved.savedPins[user.id];
         }
+        saveSavedLogin(saved);
+
+        completeSignIn(user, false);
       }
 
       function handleSignOut() {
+        const saved = loadSavedLogin();
+        saved.autoSignIn = false;
+        saveSavedLogin(saved);
+
         state.currentUser = null;
         $("portalShell").classList.add("hidden");
         $("loginScreen").classList.remove("hidden");
         $("loginErrorBox").classList.add("hidden");
         $("loginPinInput").value = "";
+        updateForgetPinVisibility();
         toast("Signed out.", "info");
       }
 
@@ -1859,13 +2135,43 @@
       /* ======================================================================
          TAB 1: PLANT REQUESTS — OPERATIONS TABLE & EXCEL PARSER
          ====================================================================== */
+      function renderOpTypeDropdowns() {
+        const buildOptions = (placeholder) => {
+          let html = `<option value="">${placeholder}</option>`;
+          state.operationTypes.forEach(t => {
+            html += `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`;
+          });
+          html += `<option value="Other">Other</option>`;
+          return html;
+        };
+
+        const plantSel = $("opTypeSelect");
+        const prevPlantVal = plantSel.value;
+        plantSel.innerHTML = buildOptions("Select operation type");
+        if (prevPlantVal && (prevPlantVal === "Other" || state.operationTypes.includes(prevPlantVal))) {
+          plantSel.value = prevPlantVal;
+        }
+
+        const rateSel = $("rateOpTypeSelect");
+        const prevRateVal = rateSel.value;
+        rateSel.innerHTML = buildOptions("Select operation type");
+        if (prevRateVal && (prevRateVal === "Other" || state.operationTypes.includes(prevRateVal))) {
+          rateSel.value = prevRateVal;
+        }
+      }
+
       function getSelectedOpType() {
         const sel = $("opTypeSelect").value;
         return sel === "Other" ? $("customOpTypeInput").value.trim() : sel;
       }
 
+      function getSelectedRateOpType() {
+        const sel = $("rateOpTypeSelect").value;
+        return sel === "Other" ? $("rateCustomOpTypeInput").value.trim() : sel;
+      }
+
       function addDraftOpRow(desc = "", opType = "", smv = "") {
-        state.draftOps.push({ id: uid("op"), desc, opType: opType || getSelectedOpType(), smv });
+        state.draftOps.push({ id: uid("op"), desc, opType: opType || "", smv });
       }
 
       function renderPlantOpsTable() {
@@ -1875,7 +2181,7 @@
         let totalSmv = 0;
         let totalAmount = 0;
 
-        if (state.draftOps.length === 0) addDraftOpRow("", defaultType, "");
+        if (state.draftOps.length === 0) addDraftOpRow("", "", "");
 
         tbody.innerHTML = "";
         state.draftOps.forEach((row, idx) => {
@@ -1896,11 +2202,20 @@
           }
           if (validSmv) totalSmv += smvNum;
 
+          let typeOptions = `<option value="">${escapeHtml(defaultType ? `Default (${defaultType})` : "Uses selected")}</option>`;
+          state.operationTypes.forEach(t => {
+            const selAttr = norm(row.opType) === norm(t) ? "selected" : "";
+            typeOptions += `<option value="${escapeHtml(t)}" ${selAttr}>${escapeHtml(t)}</option>`;
+          });
+          if (row.opType && !state.operationTypes.some(t => norm(t) === norm(row.opType))) {
+            typeOptions += `<option value="${escapeHtml(row.opType)}" selected>${escapeHtml(row.opType)}</option>`;
+          }
+
           const tr = document.createElement("tr");
           tr.innerHTML = `
             <td class="center" style="color:var(--text-secondary);font-weight:600;">${idx + 1}</td>
             <td><input type="text" class="cell-input op-desc" data-idx="${idx}" value="${escapeHtml(row.desc)}" placeholder="Operation description" /></td>
-            <td><input type="text" class="cell-input op-type" data-idx="${idx}" value="${escapeHtml(row.opType)}" placeholder="${escapeHtml(defaultType || 'Uses selected')}" /></td>
+            <td><select class="cell-input op-type" data-idx="${idx}">${typeOptions}</select></td>
             <td><input type="number" class="cell-input num op-smv" data-idx="${idx}" step="0.0001" min="0" value="${escapeHtml(row.smv)}" placeholder="0.0000" /></td>
             <td class="num">${amountCell}</td>
             <td class="center"><button type="button" class="btn btn-secondary btn-icon op-del" data-idx="${idx}" title="Remove row">✕</button></td>
@@ -1965,7 +2280,7 @@
 
       function submitPlantRequest() {
         const plant = isCentral() ? $("plantSelect").value : state.currentUser.plant;
-        const opType = getSelectedOpType();
+        let opType = getSelectedOpType();
         const styleCode = $("styleCodeInput").value.trim();
         const unit = $("rateUnitInput").value.trim() || "One pair";
         const remarks = $("plantRemarks").value.trim();
@@ -1974,8 +2289,8 @@
         if (!opType) return toast("Please select or enter an Operation Type.", "error");
         if (!styleCode) return toast("Please enter an Item / Style Code.", "error");
 
-        const validOps = state.draftOps
-          .filter(r => r.desc.trim() && !isNaN(parseFloat(r.smv)) && parseFloat(r.smv) > 0)
+        ensureOpTypeSaved(opType, false);
+        opType = addOperationType(opType, false) || opType;
           .map(r => {
             const effType = r.opType.trim() || opType;
             const smv = parseFloat(r.smv);
@@ -2250,236 +2565,50 @@
 
         renderApprovalQueue();
         renderMasterRatesTable();
+        renderRateMatrix();
         renderTeamPinsTable();
       }
 
-      function renderApprovalQueue() {
-        const container = $("approvalQueueList");
-        const pFilter = $("queuePlantFilter").value;
-
-        const filtered = state.requests.filter(r => {
-          if (pFilter !== "ALL" && r.plant !== pFilter) return false;
-          if (state.queueFilter === "PENDING") return r.status === "Pending Approval" || r.status === "Pending Rate";
-          if (state.queueFilter === "ALL") return true;
-          return r.status === state.queueFilter;
-        });
-
-        if (filtered.length === 0) {
-          container.innerHTML = `<div class="empty-state">No rate sheets in this queue.</div>`;
-          return;
-        }
-
-        container.innerHTML = "";
-        filtered.forEach(req => {
-          const card = document.createElement("div");
-          card.className = "sheet-card";
-          card.style.marginBottom = "1.05rem";
-
-          const opsRows = req.ops.map((op, i) => {
-            const masterMatch = findMatchingRate(req.plant, op.opType || req.opType, op.desc);
-            const hasRate = op.ratePerMin !== null && op.ratePerMin !== "" && Number(op.ratePerMin) > 0;
-            const isAmended = hasRate && (masterMatch === null || Number(op.ratePerMin) !== Number(masterMatch));
-            const amt = hasRate ? +(op.smv * Number(op.ratePerMin)).toFixed(2) : null;
-
-            return `
-              <tr>
-                <td class="center">${i + 1}</td>
-                <td>${escapeHtml(op.desc)}</td>
-                <td class="num">${op.smv.toFixed(4)}</td>
-                <td class="num" style="width:130px;">
-                  <input type="number" step="0.01" min="0" class="cell-input num js-q-rate"
-                    data-req-id="${req.id}" data-op-idx="${i}"
-                    value="${hasRate ? Number(op.ratePerMin).toFixed(2) : ''}"
-                    placeholder="LKR/min" />
-                </td>
-                <td class="num js-q-amt" data-req-id="${req.id}" data-op-idx="${i}">
-                  ${amt !== null ? `<strong>${fmtLkr(amt)}</strong>` : '<span class="badge badge-missing">Missing rate</span>'}
-                </td>
-                <td class="center" style="width:130px;">
-                  ${(!hasRate || isAmended) ? `<button type="button" class="btn btn-secondary btn-sm js-save-row-master" data-req-id="${req.id}" data-op-idx="${i}">+ Save to Master</button>` : '<span style="color:var(--text-muted);font-size:0.75rem;">Matched</span>'}
-                </td>
-              </tr>
-            `;
-          }).join("");
-
-          card.innerHTML = `
-            <div class="sheet-card-top">
-              <div style="display:flex;gap:0.85rem;align-items:flex-start;">
-                ${req.photoDataUrl ? `<img src="${req.photoDataUrl}" class="photo-thumb js-lightbox" alt="Style photo" />` : ""}
-                <div>
-                  <h3 class="sheet-title">${escapeHtml(req.styleCode)}</h3>
-                  <div class="sheet-meta"><strong>${escapeHtml(req.plant)}</strong> • ${escapeHtml(req.opType)} • Unit: ${escapeHtml(req.unit)}</div>
-                  <div class="sheet-meta">Submitted by: <strong>${escapeHtml(req.submittedBy || "Plant IE")}</strong> (${fmtDate(req.createdAt)}) ${req.approvedAt ? `• Approved by ${escapeHtml(req.approvedBy)} (${fmtDate(req.approvedAt)})` : ""}</div>
-                </div>
-              </div>
-              <div>${statusBadgeHtml(req.status)}</div>
-            </div>
-
-            ${req.remarks ? `<div class="remarks-banner"><strong>Plant Remarks:</strong> ${escapeHtml(req.remarks)}</div>` : ""}
-
-            <div class="table-wrap" style="margin-bottom:0.85rem;">
-              <table>
-                <thead>
-                  <tr>
-                    <th class="center" style="width:45px;">No.</th>
-                    <th>Operation Description</th>
-                    <th class="num">SMV (min)</th>
-                    <th class="num">Rate (LKR/min)</th>
-                    <th class="num">Amount (LKR)</th>
-                    <th class="center">Master Rate</th>
-                  </tr>
-                </thead>
-                <tbody>${opsRows}</tbody>
-                <tfoot>
-                  <tr>
-                    <td colspan="2">Total (${req.ops.length} operations)</td>
-                    <td class="num">${fmtSmv(req.totalSmv)}</td>
-                    <td></td>
-                    <td class="num js-q-total" data-req-id="${req.id}">${fmtLkr(req.totalAmount)}</td>
-                    <td></td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-
-            <div class="field" style="margin-bottom:0.8rem;">
-              <label>Central IE Review Note (optional)</label>
-              <input type="text" class="input js-q-note" data-req-id="${req.id}" value="${escapeHtml(req.reviewNote || '')}" placeholder="Optional note visible to plant IE..." />
-            </div>
-
-            <div class="sheet-actions">
-              <button type="button" class="btn btn-success btn-sm js-approve-req" data-id="${req.id}">✓ Approve &amp; Release</button>
-              <button type="button" class="btn btn-secondary btn-sm js-save-amend" data-id="${req.id}">Save Amendments</button>
-              <button type="button" class="btn btn-danger-outline btn-sm js-reject-req" data-id="${req.id}">Reject</button>
-              <button type="button" class="btn btn-secondary btn-sm js-delete-req" data-id="${req.id}" style="margin-left:auto;">Delete</button>
-            </div>
-          `;
-          container.appendChild(card);
-        });
-      }
-
-      function renderMasterRatesTable() {
-        const tbody = $("masterRatesTbody");
-        const fPlant = $("filterMasterPlant").value;
-        const fSearch = norm($("filterMasterSearch").value);
-
-        $("btnLoadSampleRates").classList.toggle("hidden", state.rates.length > 0);
-
-        const filtered = state.rates.filter(r => {
-          if (fPlant !== "ALL" && r.plant !== fPlant) return false;
-          if (fSearch && !norm(r.opType).includes(fSearch) && !norm(r.opName).includes(fSearch)) return false;
-          return true;
-        });
-
-        if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="5" class="center" style="padding:1.4rem;color:var(--text-muted);">No master operation rates saved yet.</td></tr>`;
-          return;
-        }
-
+      function renderRateMatrix() {
+        const tbody = $("rateMatrixTbody");
+        if (!tbody) return;
+        const types = getAllOpTypes();
         tbody.innerHTML = "";
-        filtered.forEach(r => {
+
+        types.forEach(t => {
           const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td><strong>${escapeHtml(r.plant)}</strong></td>
-            <td>${escapeHtml(r.opType)}</td>
-            <td>${r.opName ? escapeHtml(r.opName) : '<span style="color:var(--text-muted);font-style:italic;">All in type</span>'}</td>
-            <td class="num"><strong>${Number(r.ratePerMin).toFixed(2)}</strong></td>
-            <td class="center">
-              <button type="button" class="btn btn-secondary btn-sm js-edit-rate" data-id="${r.id}">Edit</button>
-              <button type="button" class="btn btn-danger-outline btn-sm js-del-rate" data-id="${r.id}">✕</button>
-            </td>
-          `;
+          let cells = `<td><strong>${escapeHtml(t)}</strong></td>`;
+          PLANTS.forEach(p => {
+            const exact = state.rates.find(r => norm(r.plant) === norm(p) && norm(r.opType) === norm(t) && !norm(r.opName));
+            const fallback = (p !== "All Plants")
+              ? state.rates.find(r => norm(r.plant) === "all plants" && norm(r.opType) === norm(t) && !norm(r.opName))
+              : null;
+            const label = exact
+              ? `<strong>${Number(exact.ratePerMin).toFixed(2)}</strong>`
+              : (fallback ? `<span style="color:var(--text-muted);font-size:0.78rem;">(${Number(fallback.ratePerMin).toFixed(2)})</span>` : `<span style="color:var(--text-muted);">—</span>`);
+            cells += `<td class="matrix-cell js-matrix-cell" data-plant="${escapeHtml(p)}" data-type="${escapeHtml(t)}" title="Click to edit ${escapeHtml(p)} — ${escapeHtml(t)} rate">${label}</td>`;
+          });
+          tr.innerHTML = cells;
           tbody.appendChild(tr);
         });
-      }
 
-      function saveMasterRate(plant, opType, opName, ratePerMin, editId = "") {
-        const p = plant.trim();
-        const t = opType.trim();
-        const o = opName.trim();
-        const rate = parseFloat(ratePerMin);
-
-        if (!p || !t) return toast("Plant and Operation Type are required.", "error");
-        if (isNaN(rate) || rate <= 0) return toast("Enter a valid LKR per minute rate > 0.", "error");
-
-        if (editId) {
-          const idx = state.rates.findIndex(r => r.id === editId);
-          if (idx !== -1) {
-            state.rates[idx] = { ...state.rates[idx], plant: p, opType: t, opName: o, ratePerMin: +rate.toFixed(2), updatedAt: new Date().toISOString() };
-          }
-        } else {
-          const existing = state.rates.find(r => norm(r.plant) === norm(p) && norm(r.opType) === norm(t) && norm(r.opName) === norm(o));
-          if (existing) {
-            existing.ratePerMin = +rate.toFixed(2);
-            existing.updatedAt = new Date().toISOString();
+        const chips = $("customOpTypesChips");
+        if (chips) {
+          if (state.customOpTypes.length === 0) {
+            chips.innerHTML = `<span class="helper">No custom operation types added yet.</span>`;
           } else {
-            state.rates.push({ id: uid("rate"), plant: p, opType: t, opName: o, ratePerMin: +rate.toFixed(2), updatedAt: new Date().toISOString() });
+            chips.innerHTML = state.customOpTypes.map((t, idx) => `
+              <span class="optype-chip">${escapeHtml(t)} <button type="button" class="js-del-custom-optype" data-idx="${idx}" title="Remove">✕</button></span>
+            `).join("");
           }
         }
-
-        recalcPendingRequestsFromMaster();
-        saveState(true);
-        renderAll();
-        toast("Master operation rate saved.", "success");
       }
-
-      function renderTeamPinsTable() {
-        const tbody = $("teamPinsTbody");
-        tbody.innerHTML = "";
-        state.users.forEach(u => {
-          const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td><strong>${escapeHtml(u.name)}</strong></td>
-            <td><span class="badge ${u.role === 'CENTRAL' ? 'badge-approved' : 'badge-plant'}">${u.role === 'CENTRAL' ? 'Central IE' : u.plant}</span></td>
-            <td>
-              <div style="display:flex;gap:0.35rem;align-items:center;">
-                <input type="password" class="cell-input js-user-pin-input" data-uid="${u.id}" value="${escapeHtml(u.pin)}" maxlength="12" />
-                <button type="button" class="btn btn-secondary btn-icon js-toggle-pin" data-uid="${u.id}" title="Show / Hide PIN">👁</button>
-              </div>
-            </td>
-            <td class="center">
-              <button type="button" class="btn btn-primary btn-sm js-save-user-pin" data-uid="${u.id}">Save PIN</button>
-            </td>
-          `;
-          tbody.appendChild(tr);
-        });
-      }
-
-      /* ======================================================================
-         PENDING POPUP, TABS & RENDER ALL
-         ====================================================================== */
-      function showPendingAlertIfAny() {
-        if (!isCentral()) return;
-        const pending = state.requests.filter(r => r.status === "Pending Approval" || r.status === "Pending Rate");
-        if (pending.length === 0) return;
-
-        $("alertVerb").textContent = pending.length === 1 ? "is" : "are";
-        $("alertPendingCount").textContent = pending.length;
-        $("alertPendingList").innerHTML = pending.map(r => `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0.75rem;background:var(--bg-surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:0.84rem;">
-            <div><strong>${escapeHtml(r.styleCode)}</strong> <span style="color:var(--text-secondary);">(${escapeHtml(r.plant)} • ${escapeHtml(r.opType)})</span></div>
-            ${statusBadgeHtml(r.status)}
-          </div>
-        `).join("");
-        openModal("pendingAlertModal");
-      }
-
-      function switchTab(tabName) {
-        if (tabName === "central" && !isCentral()) return;
-        document.querySelectorAll(".tab-btn").forEach(btn => {
-          const active = btn.dataset.tab === tabName;
-          btn.classList.toggle("active", active);
-          btn.setAttribute("aria-selected", active ? "true" : "false");
-        });
-        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-        $("tab-" + tabName).classList.add("active");
-      }
-
       function renderAll() {
         applyTheme();
         renderBrandLogo();
         updateSyncUI();
         populateLoginDropdown();
+        renderOpTypeControls();
         if (state.currentUser) {
           applyRolePermissions();
           renderPlantOpsTable();
@@ -2493,8 +2622,30 @@
          ====================================================================== */
       function bindEvents() {
         // Login & Sign Out
-        $("btnSignIn").addEventListener("click", handleSignIn);
-        $("loginPinInput").addEventListener("keydown", (e) => { if (e.key === "Enter") handleSignIn(); });
+        $("loginForm").addEventListener("submit", handleSignIn);
+        $("loginUserSelect").addEventListener("change", () => {
+          const uidVal = $("loginUserSelect").value;
+          const user = state.users.find(u => u.id === uidVal);
+          $("loginUsernameHidden").value = user ? user.name : "";
+          const saved = loadSavedLogin();
+          if (uidVal && saved.savedPins[uidVal]) {
+            $("loginPinInput").value = saved.savedPins[uidVal];
+            $("loginRememberCheck").checked = true;
+          } else {
+            $("loginPinInput").value = "";
+          }
+        });
+        $("btnToggleLoginPin").addEventListener("click", () => {
+          const inp = $("loginPinInput");
+          inp.type = inp.type === "password" ? "text" : "password";
+        });
+        $("btnForgetSavedPin").addEventListener("click", () => {
+          localStorage.removeItem(SAVED_LOGIN_KEY);
+          $("loginPinInput").value = "";
+          $("loginRememberCheck").checked = false;
+          updateForgetPinVisibility();
+          toast("Saved PIN cleared on this PC.", "info");
+        });
         $("btnLoginLinkFile").addEventListener("click", linkExistingSharedFile);
         $("btnSignOut").addEventListener("click", handleSignOut);
 
@@ -2540,47 +2691,39 @@
         // Plant form selectors
         $("plantSelect").addEventListener("change", renderPlantOpsTable);
         $("opTypeSelect").addEventListener("change", () => {
-          $("customOpTypeWrap").classList.toggle("hidden", $("opTypeSelect").value !== "Other");
+          const isOther = $("opTypeSelect").value === "Other";
+          $("customOpTypeWrap").classList.toggle("hidden", !isOther);
+          if (isOther) $("customOpTypeInput").focus();
           renderPlantOpsTable();
         });
         $("customOpTypeInput").addEventListener("input", renderPlantOpsTable);
-
-        // Photo upload, drag/drop, Ctrl+V paste
-        $("btnChoosePhoto").addEventListener("click", () => $("photoFileInput").click());
-        $("photoFileInput").addEventListener("change", async (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-          try { setDraftPhoto(await compressImageFile(file)); toast("Style photo attached.", "success"); }
-          catch (err) { toast(err.message, "error"); }
+        const commitPlantCustomOpType = () => {
+          const added = addOperationType($("customOpTypeInput").value, true);
+          if (!added) return toast("Enter a valid operation type name.", "warning");
+          $("opTypeSelect").value = added;
+          $("customOpTypeInput").value = "";
+          $("customOpTypeWrap").classList.add("hidden");
+          renderPlantOpsTable();
+          renderCentralUI();
+        };
+        $("btnAddCustomOpType").addEventListener("click", commitPlantCustomOpType);
+        $("customOpTypeInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); commitPlantCustomOpType(); }
         });
-        $("btnRemovePhoto").addEventListener("click", () => setDraftPhoto(""));
-
-        const pZone = $("photoZone");
-        pZone.addEventListener("dragover", (e) => { e.preventDefault(); pZone.classList.add("dragover"); });
-        pZone.addEventListener("dragleave", () => pZone.classList.remove("dragover"));
-        pZone.addEventListener("drop", async (e) => {
-          e.preventDefault(); pZone.classList.remove("dragover");
-          const file = e.dataTransfer.files[0];
-          if (file && file.type.startsWith("image/")) {
-            try { setDraftPhoto(await compressImageFile(file)); toast("Style photo attached.", "success"); }
-            catch (err) { toast(err.message, "error"); }
+        $("customOpTypeInput").addEventListener("input", renderPlantOpsTable);
+        $("customOpTypeInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            $("btnAddCustomOpType").click();
           }
         });
-        pZone.addEventListener("paste", async (e) => {
-          const items = (e.clipboardData || window.clipboardData).items;
-          for (let i = 0; i < items.length; i++) {
-            if (items[i].type.indexOf("image") !== -1) {
-              e.preventDefault();
-              try { setDraftPhoto(await compressImageFile(items[i].getAsFile())); toast("Style photo pasted.", "success"); }
-              catch (err) { toast(err.message, "error"); }
-              return;
-            }
-          }
-        });
-
-        // Plant operations table
-        $("btnAddOpRow").addEventListener("click", () => {
-          addDraftOpRow("", getSelectedOpType(), "");
+        $("btnAddCustomOpType").addEventListener("click", () => {
+          const val = $("customOpTypeInput").value.trim();
+          if (!val) return toast("Enter a custom operation type first.", "warning");
+          ensureOpTypeSaved(val, true);
+          $("opTypeSelect").value = val;
+          $("customOpTypeInput").value = "";
+          $("customOpTypeWrap").classList.add("hidden");
           renderPlantOpsTable();
         });
 
@@ -2624,43 +2767,12 @@
           $("plantTotalAmount").textContent = fmtLkr(tAmt);
         });
 
-        $("plantOpsTbody").addEventListener("click", (e) => {
-          const delBtn = e.target.closest(".op-del");
-          if (!delBtn) return;
-          state.draftOps.splice(parseInt(delBtn.dataset.idx, 10), 1);
-          renderPlantOpsTable();
-        });
-
-        // Excel Paste
-        $("btnParsePaste").addEventListener("click", () => {
-          const rows = parseExcelPaste($("excelPasteArea").value);
-          if (!rows.length) return toast("No valid Operation & SMV rows detected.", "warning");
-          if (state.draftOps.length === 1 && !state.draftOps[0].desc.trim() && !state.draftOps[0].smv) state.draftOps = [];
-          rows.forEach(r => addDraftOpRow(r.desc, r.opType, r.smv));
-          $("excelPasteArea").value = "";
-          renderPlantOpsTable();
-          toast(`Added ${rows.length} operation row(s).`, "success");
-        });
-        $("btnClearPaste").addEventListener("click", () => { $("excelPasteArea").value = ""; });
-
-        $("btnSubmitRequest").addEventListener("click", submitPlantRequest);
-        $("btnClearSheet").addEventListener("click", () => clearPlantForm(true));
-
-        // Plant sheets filters & downloads
-        $("filterPlantSelect").addEventListener("change", renderPlantSheetsList);
-        $("filterStatusSelect").addEventListener("change", renderPlantSheetsList);
-        $("filterStyleSearch").addEventListener("input", renderPlantSheetsList);
-
-        $("plantSheetsList").addEventListener("click", (e) => {
-          const xls = e.target.closest(".js-dl-xls");
-          if (xls) {
-            const req = state.requests.find(r => r.id === xls.dataset.id);
-            if (req) downloadContractorExcel(req);
-          }
-          const csv = e.target.closest(".js-dl-csv");
-          if (csv) {
-            const req = state.requests.find(r => r.id === csv.dataset.id);
-            if (req) downloadContractorCsv(req);
+        $("plantOpsTbody").addEventListener("change", (e) => {
+          if (!e.target.classList.contains("op-type")) return;
+          const idx = parseInt(e.target.dataset.idx, 10);
+          if (!isNaN(idx) && state.draftOps[idx]) {
+            state.draftOps[idx].opType = e.target.value;
+            renderPlantOpsTable();
           }
         });
 
@@ -2698,6 +2810,14 @@
         });
 
         $("approvalQueueList").addEventListener("click", (e) => {
+          const saveTypeBtn = e.target.closest(".js-save-type-master");
+          if (saveTypeBtn) {
+            const req = state.requests.find(r => r.id === saveTypeBtn.dataset.reqId);
+            const op = req && req.ops[parseInt(saveTypeBtn.dataset.opIdx, 10)];
+            if (!op || !op.ratePerMin || op.ratePerMin <= 0) return toast("Enter a valid Rate/min (LKR) first.", "warning");
+            saveMasterRate(req.plant, op.opType || req.opType, "", op.ratePerMin);
+            return;
+          }
           const saveRowBtn = e.target.closest(".js-save-row-master");
           if (saveRowBtn) {
             const req = state.requests.find(r => r.id === saveRowBtn.dataset.reqId);
@@ -2706,58 +2826,93 @@
             saveMasterRate(req.plant, op.opType || req.opType, op.desc, op.ratePerMin);
             return;
           }
-          const amendBtn = e.target.closest(".js-save-amend");
-          if (amendBtn) {
-            const req = state.requests.find(r => r.id === amendBtn.dataset.id);
-            if (!req) return;
-            const missingAny = req.ops.some(o => !o.ratePerMin || o.ratePerMin <= 0);
-            if (req.status === "Pending Rate" && !missingAny) req.status = "Pending Approval";
-            saveState(true); renderAll();
-            toast(`Amendments saved for "${req.styleCode}".`, "success");
-            return;
-          }
-          const appBtn = e.target.closest(".js-approve-req");
-          if (appBtn) {
-            const req = state.requests.find(r => r.id === appBtn.dataset.id);
-            if (!req) return;
-            if (req.ops.some(o => !o.ratePerMin || o.ratePerMin <= 0)) {
-              return toast("All operations must have a Rate/min > 0 before approving.", "error");
-            }
-            req.status = "Approved";
-            req.approvedBy = state.currentUser ? state.currentUser.name : "Central IE";
-            req.approvedAt = new Date().toISOString();
-            saveState(true); renderAll();
-            toast(`"${req.styleCode}" approved & released!`, "success");
-            return;
-          }
-          const rejBtn = e.target.closest(".js-reject-req");
-          if (rejBtn) {
-            const req = state.requests.find(r => r.id === rejBtn.dataset.id);
-            if (!req) return;
-            askConfirm("Reject Rate Request", `Reject rate sheet "${req.styleCode}" for ${req.plant}?`, () => {
-              req.status = "Rejected";
-              saveState(true); renderAll();
-              toast(`"${req.styleCode}" rejected.`, "warning");
-            });
-            return;
-          }
-          const delBtn = e.target.closest(".js-delete-req");
-          if (delBtn) {
-            const req = state.requests.find(r => r.id === delBtn.dataset.id);
-            if (!req) return;
-            askConfirm("Delete Rate Sheet", `Permanently delete "${req.styleCode}"?`, () => {
-              state.requests = state.requests.filter(r => r.id !== req.id);
-              saveState(true); renderAll();
-              toast("Rate sheet deleted.", "info");
-            });
-          }
+        // Central IE: Master Rates & Operation Types
+        $("rateOpTypeSelect").addEventListener("change", () => {
+          const isOther = $("rateOpTypeSelect").value === "Other";
+          $("rateCustomOpTypeWrap").classList.toggle("hidden", !isOther);
+          if (isOther) $("rateCustomOpTypeInput").focus();
+        });
+        const commitRateCustomOpType = () => {
+          const added = addOperationType($("rateCustomOpTypeInput").value, true);
+          if (!added) return toast("Enter a valid operation type name.", "warning");
+          $("rateOpTypeSelect").value = added;
+          $("rateCustomOpTypeInput").value = "";
+          $("rateCustomOpTypeWrap").classList.add("hidden");
+          renderCentralUI();
+        };
+        $("btnAddRateCustomOpType").addEventListener("click", commitRateCustomOpType);
+        $("rateCustomOpTypeInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); commitRateCustomOpType(); }
         });
 
-        // Central IE: Master Rates
+        $("btnQuickAddOpType").addEventListener("click", () => {
+          const added = addOperationType($("newOpTypeQuickInput").value, true);
+          if (!added) return toast("Enter a valid operation type name.", "warning");
+          $("newOpTypeQuickInput").value = "";
+          renderCentralUI();
+        });
+        $("newOpTypeQuickInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            $("btnQuickAddOpType").click();
+          }
+        });
+        $("opTypeChipsContainer").addEventListener("click", (e) => {
+          const btn = e.target.closest(".js-del-optype");
+          if (!btn) return;
+          const target = btn.dataset.optype;
+          askConfirm("Remove Operation Type", `Remove "${target}" from the dropdown list?`, () => {
+            state.operationTypes = state.operationTypes.filter(t => norm(t) !== norm(target));
+            saveState(true);
+            renderAll();
+            toast(`Removed "${target}".`, "info");
+          });
+        });
+
+        $("btnViewMatrix").addEventListener("click", () => {
+          state.ratesViewMode = "matrix";
+          $("btnViewMatrix").classList.add("active");
+          $("btnViewRatesList").classList.remove("active");
+          $("ratesMatrixView").classList.remove("hidden");
+          $("ratesListView").classList.add("hidden");
+        });
+        $("btnViewRatesList").addEventListener("click", () => {
+          state.ratesViewMode = "list";
+          $("btnViewRatesList").classList.add("active");
+          $("btnViewMatrix").classList.remove("active");
+          $("ratesListView").classList.remove("hidden");
+          $("ratesMatrixView").classList.add("hidden");
+        });
+
+        $("ratesMatrixTbody").addEventListener("click", (e) => {
+          const cell = e.target.closest(".js-matrix-cell");
+          if (!cell) return;
+          $("editingRateId").value = cell.dataset.id || "";
+          $("rateFormTitle").textContent = cell.dataset.id ? "Edit master operation rate" : "Set plant operation rate";
+          $("ratePlantSelect").value = cell.dataset.plant;
+          $("rateOpTypeSelect").value = cell.dataset.optype;
+          $("rateCustomOpTypeWrap").classList.add("hidden");
+          $("rateOpNameInput").value = "";
+          $("ratePerMinInput").value = cell.dataset.rate || "";
+          $("ratePerMinInput").focus();
+        });
+
         $("btnSaveMasterRate").addEventListener("click", () => {
-          saveMasterRate($("ratePlantSelect").value, $("rateOpTypeInput").value, $("rateOpNameInput").value, $("ratePerMinInput").value, $("editingRateId").value);
+          saveMasterRate($("ratePlantSelect").value, getSelectedRateOpType(), $("rateOpNameInput").value, $("ratePerMinInput").value, $("editingRateId").value);
           $("editingRateId").value = "";
           $("rateFormTitle").textContent = "Manage master operation rates";
+          $("rateCustomOpTypeInput").value = "";
+          $("rateCustomOpTypeWrap").classList.add("hidden");
+          $("rateOpNameInput").value = "";
+          $("ratePerMinInput").value = "";
+        });
+        $("btnClearRateForm").addEventListener("click", () => {
+          $("editingRateId").value = "";
+          $("rateFormTitle").textContent = "Manage master operation rates";
+          $("ratePlantSelect").value = "All Plants";
+          $("rateOpTypeSelect").value = "";
+          $("rateCustomOpTypeInput").value = "";
+          $("rateCustomOpTypeWrap").classList.add("hidden");
           $("rateOpNameInput").value = "";
           $("ratePerMinInput").value = "";
         });
@@ -2789,10 +2944,12 @@
           if (editBtn) {
             const r = state.rates.find(x => x.id === editBtn.dataset.id);
             if (!r) return;
+            addOperationType(r.opType, false);
             $("editingRateId").value = r.id;
             $("rateFormTitle").textContent = "Edit master operation rate";
             $("ratePlantSelect").value = r.plant;
-            $("rateOpTypeInput").value = r.opType;
+            $("rateOpTypeSelect").value = r.opType;
+            $("rateCustomOpTypeWrap").classList.add("hidden");
             $("rateOpNameInput").value = r.opName;
             $("ratePerMinInput").value = r.ratePerMin;
             $("ratePerMinInput").focus();
@@ -2807,45 +2964,41 @@
           }
         });
 
-        // Central IE: Logo & Team PIN Management
-        $("btnUploadCustomLogo").addEventListener("click", () => $("customLogoFileInput").click());
-        $("customLogoFileInput").addEventListener("change", (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            state.customLogo = ev.target.result;
-            saveState(true); renderBrandLogo();
-            toast("Custom DSI logo updated.", "success");
-          };
-          reader.readAsDataURL(file);
-          e.target.value = "";
-        });
-        $("btnResetDefaultLogo").addEventListener("click", () => {
-          state.customLogo = "";
-          saveState(true); renderBrandLogo();
-          toast("Reset to default official DSI SVG logo.", "info");
+        // Central IE: Plant x Type Rate Matrix & Custom Operation Types
+        $("rateMatrixTbody").addEventListener("click", (e) => {
+          const cell = e.target.closest(".js-matrix-cell");
+          if (!cell) return;
+          const plant = cell.dataset.plant;
+          const opType = cell.dataset.type;
+          const existing = state.rates.find(r => norm(r.plant) === norm(plant) && norm(r.opType) === norm(opType) && !norm(r.opName));
+          $("editingRateId").value = existing ? existing.id : "";
+          $("rateFormTitle").textContent = existing ? `Edit ${plant} — ${opType} rate` : `Set ${plant} — ${opType} rate`;
+          $("ratePlantSelect").value = plant;
+          $("rateOpTypeInput").value = opType;
+          $("rateOpNameInput").value = "";
+          $("ratePerMinInput").value = existing ? existing.ratePerMin : "";
+          $("ratePerMinInput").focus();
+          $("ratePerMinInput").scrollIntoView({ behavior: "smooth", block: "center" });
         });
 
-        $("teamPinsTbody").addEventListener("click", (e) => {
-          const toggleBtn = e.target.closest(".js-toggle-pin");
-          if (toggleBtn) {
-            const inp = $("teamPinsTbody").querySelector(`.js-user-pin-input[data-uid="${toggleBtn.dataset.uid}"]`);
-            if (inp) inp.type = inp.type === "password" ? "text" : "password";
-            return;
-          }
-          const saveBtn = e.target.closest(".js-save-user-pin");
-          if (saveBtn) {
-            const uidVal = saveBtn.dataset.uid;
-            const inp = $("teamPinsTbody").querySelector(`.js-user-pin-input[data-uid="${uidVal}"]`);
-            const newPin = inp ? inp.value.trim() : "";
-            if (newPin.length < 4) return toast("PIN must be at least 4 characters.", "error");
-            const user = state.users.find(u => u.id === uidVal);
-            if (user) {
-              user.pin = newPin;
-              saveState(true);
-              toast(`PIN updated for ${user.name}.`, "success");
-            }
+        $("btnCentralAddOpType").addEventListener("click", () => {
+          const val = $("centralNewOpTypeInput").value.trim();
+          if (!val) return toast("Enter an operation type name.", "warning");
+          ensureOpTypeSaved(val, true);
+          $("centralNewOpTypeInput").value = "";
+          renderRateMatrix();
+        });
+
+        $("customOpTypesChips").addEventListener("click", (e) => {
+          const btn = e.target.closest(".js-del-custom-optype");
+          if (!btn) return;
+          const idx = parseInt(btn.dataset.idx, 10);
+          if (!isNaN(idx)) {
+            state.customOpTypes.splice(idx, 1);
+            saveState(true);
+            renderOpTypeControls();
+            renderRateMatrix();
+            toast("Custom operation type removed.", "info");
           }
         });
 
@@ -2897,6 +3050,7 @@
               if (Array.isArray(data.rates)) state.rates = data.rates;
               if (Array.isArray(data.requests)) state.requests = data.requests;
               if (Array.isArray(data.users)) state.users = mergeUsers(data.users);
+              if (Array.isArray(data.customOpTypes)) state.customOpTypes = data.customOpTypes;
               if (typeof data.customLogo === "string") state.customLogo = data.customLogo;
               saveState(true);
               renderAll();
@@ -2919,6 +3073,7 @@
       bindEvents();
       renderAll();
       probeLocalDsiLogo();
+      tryAutoSignIn();
     })();
   </script>
 </body>
