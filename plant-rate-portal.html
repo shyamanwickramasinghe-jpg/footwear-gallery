@@ -4043,7 +4043,7 @@
     }
   })();
   </script>
-  <!-- HISTORY ARCHIVE & RATE-LOCK PATCH -->
+<!-- HISTORY ARCHIVE & RATE-LOCK PATCH -->
   <script>
   (function () {
     const prevSetItem = Storage.prototype.setItem;
@@ -4051,6 +4051,8 @@
     let cachedActiveUser = null;
     let historyBtnEl = null;
     let historyModalEl = null;
+    let currentView = 'sheets'; // 'sheets' | 'ops'
+    let pinAction = null; // { mode: 'revise' | 'delete' | 'deleteBulk', ids: string[] }
 
     /* ---------- Helpers ---------- */
     function esc(s) {
@@ -4068,6 +4070,15 @@
       const role = String(u.role || '').toLowerCase();
       const plant = normPlant(u.plant);
       return role === 'central' || role === 'admin' || plant === 'ALL' || plant === 'CENTRAL';
+    }
+
+    function isApprovedStatus(status) {
+      const s = String(status || '').trim().toLowerCase();
+      if (!s) return false;
+      if (/\b(unapproved|disapproved|not\s+approved|pending|draft|rejected|cancelled|canceled)\b/.test(s)) {
+        return false;
+      }
+      return /\bapproved\b/.test(s);
     }
 
     function isPortalState(key, val) {
@@ -4096,7 +4107,6 @@
       const sources = [stateObj.masterRates, stateObj.rates].filter(Boolean);
 
       for (const src of sources) {
-        // Case 1: Array of rate objects
         if (Array.isArray(src)) {
           const exact = src.find((r) => {
             const rp = normPlant(r.plant || r.plantCode || r.factory || 'ALL');
@@ -4116,7 +4126,6 @@
             if (Number.isFinite(val)) return val;
           }
         }
-        // Case 2: Nested object { KP: { Sewing: 3.25 } } or flat { Sewing: 3.25 }
         if (src && typeof src === 'object' && !Array.isArray(src)) {
           const plantBucket = src[plant] || src[pKey];
           if (plantBucket && typeof plantBucket === 'object') {
@@ -4206,7 +4215,6 @@
       const users = (stateObj && Array.isArray(stateObj.users)) ? stateObj.users : [];
       if (users.length === 0) return cachedActiveUser;
 
-      // 1. Check saved login keys in localStorage / sessionStorage
       const tryMatch = (raw) => {
         if (!raw) return null;
         try {
@@ -4224,11 +4232,9 @@
         return null;
       };
 
-      // Check visible header text first (handles switched accounts / incognito sessions accurately)
       const header = document.querySelector('header, .topbar, .navbar, .app-header');
       if (header) {
         const hText = header.textContent || '';
-        // Sort longest names first to avoid partial matches
         const sorted = [...users].sort((a, b) => (b.name || '').length - (a.name || '').length);
         for (const u of sorted) {
           if (u.name && hText.includes(u.name)) {
@@ -4248,73 +4254,62 @@
       return cachedActiveUser;
     }
 
-    /* ---------- Immutable History Sync & Rate Lock ---------- */
+    /* ---------- Immutable Approved-Only History Sync & Rate Lock ---------- */
     function syncHistoryArchive(stateObj) {
       if (!stateObj || !Array.isArray(stateObj.requests)) return stateObj;
       if (!Array.isArray(stateObj.historyArchive)) stateObj.historyArchive = [];
+      if (!Array.isArray(stateObj.deletedHistoryIds)) stateObj.deletedHistoryIds = [];
+
+      const deletedSet = new Set(stateObj.deletedHistoryIds.map(String));
+
+      // Keep only approved records that were not deleted by Central IE
+      stateObj.historyArchive = stateObj.historyArchive.filter(
+        (h) => h && isApprovedStatus(h.status) && !deletedSet.has(String(h.id))
+      );
 
       const archiveMap = new Map();
-      stateObj.historyArchive.forEach((h) => archiveMap.set(h.id, h));
+      stateObj.historyArchive.forEach((h) => archiveMap.set(String(h.id), h));
 
       for (const req of stateObj.requests) {
         const snap = extractRequestMeta(req, stateObj);
+
+        // Do not re-add records deleted by Central IE
+        if (deletedSet.has(snap.id)) continue;
+
         const existing = archiveMap.get(snap.id);
 
         if (!existing) {
-          // Create brand new locked history record
-          const isApproved = /approved/i.test(snap.status);
+          // Save into history ONLY after approval
+          if (!isApprovedStatus(snap.status)) continue;
+
           const entry = {
             ...snap,
-            rateLocked: isApproved || snap.operations.length > 0,
+            rateLocked: true,
             lockedAt: new Date().toISOString(),
             auditLog: []
           };
           stateObj.historyArchive.push(entry);
           archiveMap.set(entry.id, entry);
-        } else {
-          // Already exists in history archive!
-          const wasApprovedOrLocked = existing.rateLocked || /approved/i.test(existing.status);
-          const nowApproved = /approved/i.test(snap.status);
-
-          if (!wasApprovedOrLocked) {
-            // Still pending/draft before approval: allow normal updates and lock once approved
-            Object.assign(existing, snap);
-            if (nowApproved) {
-              existing.rateLocked = true;
-              existing.lockedAt = new Date().toISOString();
-            }
-          } else {
-            // LOCKED RECORD: Never allow master-rate changes or edits to alter locked rates/amounts
-            // unless explicitly approved via Central IE PIN
-            if (!allowCentralRevision) {
-              // Keep frozen operations, lockedRate, lockedAmount, totalSmv, totalAmount intact!
-              // Only update status if it transitioned to Approved
-              if (!/approved/i.test(existing.status) && nowApproved) {
-                existing.status = snap.status;
-                existing.approvedBy = snap.approvedBy || existing.approvedBy;
-                existing.lockedAt = new Date().toISOString();
+        } else if (!allowCentralRevision) {
+          // Keep frozen rates/amounts on already-approved records unless Central IE approves a revision
+          const rawOps = req.operations || req.ops || req.rows || req.items;
+          if (Array.isArray(rawOps) && rawOps.length === existing.operations.length) {
+            rawOps.forEach((op, idx) => {
+              const frozen = existing.operations[idx];
+              if (frozen) {
+                op.lockedRate = frozen.lockedRate;
+                op.lockedAmount = frozen.lockedAmount;
+                if ('rate' in op) op.rate = frozen.lockedRate;
+                if ('amount' in op) op.amount = frozen.lockedAmount;
               }
-              // Also protect the live request object's operation amounts from drifting on save
-              const rawOps = req.operations || req.ops || req.rows || req.items;
-              if (Array.isArray(rawOps) && rawOps.length === existing.operations.length) {
-                rawOps.forEach((op, idx) => {
-                  const frozen = existing.operations[idx];
-                  if (frozen) {
-                    op.lockedRate = frozen.lockedRate;
-                    op.lockedAmount = frozen.lockedAmount;
-                    if ('rate' in op) op.rate = frozen.lockedRate;
-                    if ('amount' in op) op.amount = frozen.lockedAmount;
-                  }
-                });
-              }
-            }
+            });
           }
         }
       }
       return stateObj;
     }
 
-    // Intercept localStorage.setItem BEFORE Firebase patch so every save preserves locked history
+    // Intercept localStorage.setItem BEFORE Firebase patch so every save preserves approved-only locked history
     Storage.prototype.setItem = function (key, value) {
       if (this === window.localStorage && isPortalState(key, String(value))) {
         try {
@@ -4472,6 +4467,8 @@
         .dh-btn.primary:hover { background: #2563eb; }
         .dh-btn.warn { background: #78350f; border-color: #f59e0b; color: #fef3c7; }
         .dh-btn.warn:hover { background: #92400e; }
+        .dh-btn.danger { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
+        .dh-btn.danger:hover { background: #991b1b; color: #fff; }
 
         .dh-stats {
           display: flex;
@@ -4585,7 +4582,9 @@
           color: #f1f5f9;
           box-shadow: 0 20px 50px rgba(0,0,0,.7);
         }
+        .dh-pin-box.is-danger { border-color: #ef4444; }
         .dh-pin-box h3 { margin: 0 0 8px; font-size: 16px; color: #fcd34d; }
+        .dh-pin-box.is-danger h3 { color: #fca5a5; }
         .dh-pin-box p { margin: 0 0 12px; font-size: 13px; color: #cbd5e1; line-height: 1.45; }
         .dh-field { margin-bottom: 12px; }
         .dh-field label { display: block; font-size: 12px; font-weight: 600; color: #94a3b8; margin-bottom: 4px; }
@@ -4606,6 +4605,7 @@
           padding: 10px 12px;
           font-size: 12.5px;
           margin-bottom: 12px;
+          line-height: 1.5;
         }
         .dh-err { color: #f87171; font-size: 12px; margin-bottom: 10px; min-height: 16px; }
         .dh-actions { display: flex; justify-content: flex-end; gap: 8px; }
@@ -4614,9 +4614,6 @@
     }
 
     /* ---------- UI Construction ---------- */
-    let currentView = 'sheets'; // 'sheets' | 'ops'
-    let pendingReviseId = null;
-
     function buildUI() {
       injectStyles();
 
@@ -4636,7 +4633,7 @@
           <div class="dh-modal">
             <div class="dh-head">
               <div class="dh-title-wrap">
-                <h2 class="dh-title">📜 Rate History & Locked Archive</h2>
+                <h2 class="dh-title">📜 Approved Rate History Archive</h2>
                 <span id="dhRoleBadge" class="dh-role-badge"></span>
               </div>
               <button type="button" class="dh-close" id="dhCloseBtn">✕ Close</button>
@@ -4646,17 +4643,12 @@
                 placeholder="Search Item No., Operation Name, Operation Type, Officer, Date...">
               <select id="dhPlantFilter" class="dh-select"></select>
               <select id="dhTypeFilter" class="dh-select"><option value="">All Operation Types</option></select>
-              <select id="dhStatusFilter" class="dh-select">
-                <option value="">All Status</option>
-                <option value="approved">Approved</option>
-                <option value="pending">Pending</option>
-                <option value="rejected">Rejected</option>
-              </select>
               <div class="dh-tabs">
                 <button type="button" class="dh-tab active" data-view="sheets">By Item / Sheet</button>
                 <button type="button" class="dh-tab" data-view="ops">By Operation</button>
               </div>
               <button type="button" class="dh-btn" id="dhExportCsv">⬇ Export CSV</button>
+              <button type="button" class="dh-btn danger" id="dhBulkDeleteBtn" style="display:none;">🗑 Delete All</button>
             </div>
             <div class="dh-stats" id="dhStatsBar"></div>
             <div class="dh-body" id="dhBody"></div>
@@ -4664,17 +4656,17 @@
         `;
         document.body.appendChild(historyModalEl);
 
-        // Central PIN Approval Sub-Modal
+        // Central PIN Sub-Modal (shared for Revise & Delete)
         const revOverlay = document.createElement('div');
         revOverlay.id = 'dsiReviseOverlay';
         revOverlay.innerHTML = `
-          <div class="dh-pin-box">
-            <h3>🔓 Central IE Approval Required</h3>
-            <p>Historical rates are locked against Master Rate changes. Enter a <strong>Central IE PIN</strong> and reason to apply the current Master Rates to this historical sheet.</p>
+          <div class="dh-pin-box" id="dhPinBox">
+            <h3 id="dhPinTitle">🔓 Central IE Approval Required</h3>
+            <p id="dhPinDesc"></p>
             <div class="dh-preview" id="dhRevPreview"></div>
             <div class="dh-field">
-              <label>Revision Reason (Required for Audit Log)</label>
-              <input type="text" id="dhRevReason" placeholder="e.g., EXCO approved rate revision">
+              <label id="dhReasonLabel">Revision Reason</label>
+              <input type="text" id="dhRevReason" placeholder="Enter reason">
             </div>
             <div class="dh-field">
               <label>Central IE PIN</label>
@@ -4683,7 +4675,7 @@
             <div class="dh-err" id="dhRevErr"></div>
             <div class="dh-actions">
               <button type="button" class="dh-btn" id="dhRevCancel">Cancel</button>
-              <button type="button" class="dh-btn warn" id="dhRevConfirm">Approve &amp; Update Rates</button>
+              <button type="button" class="dh-btn warn" id="dhRevConfirm">Confirm</button>
             </div>
           </div>
         `;
@@ -4694,7 +4686,7 @@
         historyModalEl.addEventListener('click', (e) => {
           if (e.target === historyModalEl) historyModalEl.classList.remove('open');
         });
-        ['dhSearchInput', 'dhPlantFilter', 'dhTypeFilter', 'dhStatusFilter'].forEach((id) => {
+        ['dhSearchInput', 'dhPlantFilter', 'dhTypeFilter'].forEach((id) => {
           historyModalEl.querySelector('#' + id).addEventListener('input', renderHistory);
           historyModalEl.querySelector('#' + id).addEventListener('change', renderHistory);
         });
@@ -4706,32 +4698,40 @@
           });
         });
         historyModalEl.querySelector('#dhExportCsv').addEventListener('click', exportFilteredCsv);
+        historyModalEl.querySelector('#dhBulkDeleteBtn').addEventListener('click', () => {
+          const { central, filteredSheets } = getFilteredData();
+          if (!central || filteredSheets.length === 0) return;
+          openActionModal('deleteBulk', filteredSheets.map((x) => x.rec.id));
+        });
         historyModalEl.querySelector('#dhBody').addEventListener('click', (e) => {
           const revBtn = e.target.closest('.js-dh-revise');
-          if (revBtn) openReviseModal(revBtn.dataset.id);
+          if (revBtn) return openActionModal('revise', [revBtn.dataset.id]);
+          const delBtn = e.target.closest('.js-dh-delete');
+          if (delBtn) return openActionModal('delete', [delBtn.dataset.id]);
         });
 
         revOverlay.querySelector('#dhRevCancel').addEventListener('click', () => revOverlay.classList.remove('open'));
-        revOverlay.querySelector('#dhRevConfirm').addEventListener('click', confirmCentralRevision);
+        revOverlay.querySelector('#dhRevConfirm').addEventListener('click', confirmCentralAction);
+        revOverlay.querySelector('#dhRevPin').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') confirmCentralAction();
+        });
       }
     }
 
     function getScopedHistory() {
       const store = loadPortalState();
-      if (!store) return { store: null, user: null, records: [] };
+      if (!store) return { store: null, user: null, central: false, records: [] };
 
-      // Ensure all current requests are snapshotted into historyArchive
       syncHistoryArchive(store.data);
       const user = detectActiveUser(store.data);
       const central = isCentralUser(user);
-      const all = Array.isArray(store.data.historyArchive) ? store.data.historyArchive : [];
+      const all = (Array.isArray(store.data.historyArchive) ? store.data.historyArchive : [])
+        .filter((r) => isApprovedStatus(r.status));
 
-      // Strict role/plant isolation: Plant IE can ONLY ever access their own plant
       const allowed = central
         ? all
         : (user ? all.filter((r) => normPlant(r.plant) === normPlant(user.plant)) : []);
 
-      // Sort newest first
       allowed.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
       return { store, user, central, records: allowed };
     }
@@ -4742,8 +4742,6 @@
         alert('Please sign in first to view plant rate history.');
         return;
       }
-
-      // Persist initial snapshot silently if historyArchive was newly initialized
 
       const badge = historyModalEl.querySelector('#dhRoleBadge');
       const plantSel = historyModalEl.querySelector('#dhPlantFilter');
@@ -4778,14 +4776,12 @@
       const q = (historyModalEl.querySelector('#dhSearchInput').value || '').trim().toLowerCase();
       const pFilter = central ? normPlant(historyModalEl.querySelector('#dhPlantFilter').value) : normPlant(user?.plant);
       const tFilter = (historyModalEl.querySelector('#dhTypeFilter').value || '').trim().toLowerCase();
-      const sFilter = (historyModalEl.querySelector('#dhStatusFilter').value || '').trim().toLowerCase();
 
       const filteredSheets = [];
       const filteredOps = [];
 
       for (const rec of records) {
         if (pFilter && normPlant(rec.plant) !== pFilter) continue;
-        if (sFilter && !String(rec.status || '').toLowerCase().includes(sFilter)) continue;
 
         const sheetHaystack = [
           rec.itemNo, rec.plant, rec.status, rec.submittedBy, rec.approvedBy, rec.notes, formatDate(rec.date)
@@ -4812,17 +4808,34 @@
       const { central, filteredSheets, filteredOps } = getFilteredData();
       const statsEl = historyModalEl.querySelector('#dhStatsBar');
       const bodyEl = historyModalEl.querySelector('#dhBody');
+      const bulkBtn = historyModalEl.querySelector('#dhBulkDeleteBtn');
+
+      if (bulkBtn) {
+        if (central && filteredSheets.length > 0) {
+          const hasFilters = Boolean(
+            (historyModalEl.querySelector('#dhSearchInput').value || '').trim() ||
+            (historyModalEl.querySelector('#dhPlantFilter').value || '').trim() ||
+            (historyModalEl.querySelector('#dhTypeFilter').value || '').trim()
+          );
+          bulkBtn.style.display = '';
+          bulkBtn.textContent = hasFilters
+            ? `🗑 Delete Filtered (${filteredSheets.length})`
+            : `🗑 Delete All (${filteredSheets.length})`;
+        } else {
+          bulkBtn.style.display = 'none';
+        }
+      }
 
       const totalSmv = filteredOps.reduce((s, x) => s + (x.op.smv || 0), 0);
       const totalLkr = filteredOps.reduce((s, x) => s + (x.op.lockedAmount || 0), 0);
 
       statsEl.innerHTML = `
-        <span>Showing <strong>${filteredSheets.length}</strong> historical sheet(s) &bull; <strong>${filteredOps.length}</strong> matching operation(s)</span>
-        <span>🔒 Historical rates are locked against Master Rate revisions &nbsp;|&nbsp; Filtered SMV: <strong>${totalSmv.toFixed(4)}</strong> &bull; LKR <strong>${totalLkr.toFixed(2)}</strong></span>
+        <span>Showing <strong>${filteredSheets.length}</strong> approved sheet(s) &bull; <strong>${filteredOps.length}</strong> matching operation(s)</span>
+        <span>🔒 Only approved sheets are archived &amp; rate-locked &nbsp;|&nbsp; Filtered SMV: <strong>${totalSmv.toFixed(4)}</strong> &bull; LKR <strong>${totalLkr.toFixed(2)}</strong></span>
       `;
 
       if (filteredSheets.length === 0) {
-        bodyEl.innerHTML = `<div class="dh-empty">No matching historical records found for your search and plant access level.</div>`;
+        bodyEl.innerHTML = `<div class="dh-empty">No matching approved records found for your search and plant access level.</div>`;
         return;
       }
 
@@ -4862,7 +4875,6 @@
         return;
       }
 
-      // Sheet / Item View
       bodyEl.innerHTML = filteredSheets.map(({ rec, matchedOps }) => {
         const auditHtml = (rec.auditLog && rec.auditLog.length > 0)
           ? `<div class="dh-audit"><strong>Central Revision Audit Trail:</strong>` +
@@ -4883,8 +4895,9 @@
               <div class="dh-card-meta">
                 <span style="font-size:13px;font-weight:700;color:#f8fafc;">SMV: ${rec.totalSmv.toFixed(4)} &nbsp;|&nbsp; LKR ${rec.totalAmount.toFixed(2)}</span>
                 ${central
-                  ? `<button type="button" class="dh-btn warn js-dh-revise" data-id="${esc(rec.id)}">🔓 Revise Rates (Central PIN)</button>`
-                  : `<span style="font-size:11px;color:#64748b;">Read-only (Central approval required to edit)</span>`
+                  ? `<button type="button" class="dh-btn warn js-dh-revise" data-id="${esc(rec.id)}">🔓 Revise Rates</button>
+                     <button type="button" class="dh-btn danger js-dh-delete" data-id="${esc(rec.id)}">🗑 Delete</button>`
+                  : `<span style="font-size:11px;color:#64748b;">Read-only (Central approval required to edit/delete)</span>`
                 }
               </div>
             </div>
@@ -4918,94 +4931,159 @@
       }).join('');
     }
 
-    /* ---------- Central IE PIN Revision Workflow ---------- */
-    function openReviseModal(recId) {
+    /* ---------- Central IE PIN Revise & Delete Workflow ---------- */
+    function openActionModal(mode, ids) {
       const { store, central, records } = getScopedHistory();
-      if (!central || !store) return;
-      const rec = records.find((r) => r.id === recId);
-      if (!rec) return;
+      if (!central || !store || !ids || ids.length === 0) return;
 
-      pendingReviseId = recId;
-      let projectedTotal = 0;
-      const changes = (rec.operations || []).map((op) => {
-        const mr = getMasterRateFor(store.data, rec.plant, op.opType);
-        const newRate = Number.isFinite(mr) ? mr : op.lockedRate;
-        const newAmt = Number((op.smv * newRate).toFixed(2));
-        projectedTotal += newAmt;
-        return { desc: op.desc, oldRate: op.lockedRate, newRate, oldAmt: op.lockedAmount, newAmt };
-      });
+      pinAction = { mode, ids: ids.map(String) };
 
       const revOverlay = document.getElementById('dsiReviseOverlay');
-      revOverlay.querySelector('#dhRevPreview').innerHTML = `
-        <div><strong>Item:</strong> ${esc(rec.itemNo)} (${esc(rec.plant)})</div>
-        <div><strong>Current Locked Total:</strong> LKR ${rec.totalAmount.toFixed(2)}</div>
-        <div><strong>New Total (Current Master Rates):</strong> <strong style="color:#fcd34d;">LKR ${projectedTotal.toFixed(2)}</strong> (${changes.length} operations)</div>
-      `;
-      revOverlay.querySelector('#dhRevReason').value = '';
-      revOverlay.querySelector('#dhRevPin').value = '';
-      revOverlay.querySelector('#dhRevErr').textContent = '';
+      const pinBox = revOverlay.querySelector('#dhPinBox');
+      const titleEl = revOverlay.querySelector('#dhPinTitle');
+      const descEl = revOverlay.querySelector('#dhPinDesc');
+      const previewEl = revOverlay.querySelector('#dhRevPreview');
+      const reasonLabel = revOverlay.querySelector('#dhReasonLabel');
+      const reasonInp = revOverlay.querySelector('#dhRevReason');
+      const pinInp = revOverlay.querySelector('#dhRevPin');
+      const errEl = revOverlay.querySelector('#dhRevErr');
+      const confirmBtn = revOverlay.querySelector('#dhRevConfirm');
+
+      reasonInp.value = '';
+      pinInp.value = '';
+      errEl.textContent = '';
+
+      if (mode === 'revise') {
+        const rec = records.find((r) => String(r.id) === String(ids[0]));
+        if (!rec) return;
+
+        let projectedTotal = 0;
+        (rec.operations || []).forEach((op) => {
+          const mr = getMasterRateFor(store.data, rec.plant, op.opType);
+          const newRate = Number.isFinite(mr) ? mr : op.lockedRate;
+          projectedTotal += Number((op.smv * newRate).toFixed(2));
+        });
+
+        pinBox.classList.remove('is-danger');
+        titleEl.textContent = '🔓 Central IE Approval Required';
+        descEl.innerHTML = 'Historical rates are locked against Master Rate changes. Enter a <strong>Central IE PIN</strong> and reason to apply the current Master Rates to this sheet.';
+        previewEl.innerHTML = `
+          <div><strong>Item:</strong> ${esc(rec.itemNo)} (${esc(rec.plant)})</div>
+          <div><strong>Current Locked Total:</strong> LKR ${rec.totalAmount.toFixed(2)}</div>
+          <div><strong>New Total (Current Master Rates):</strong> <strong style="color:#fcd34d;">LKR ${projectedTotal.toFixed(2)}</strong> (${rec.operations.length} operations)</div>
+        `;
+        reasonLabel.textContent = 'Revision Reason (Required for Audit Log)';
+        reasonInp.placeholder = 'e.g., EXCO approved rate revision';
+        confirmBtn.className = 'dh-btn warn';
+        confirmBtn.textContent = 'Approve & Update Rates';
+      } else {
+        const isBulk = mode === 'deleteBulk';
+        const rec = isBulk ? null : records.find((r) => String(r.id) === String(ids[0]));
+        if (!isBulk && !rec) return;
+
+        pinBox.classList.add('is-danger');
+        titleEl.textContent = isBulk ? `🗑 Delete ${ids.length} History Record(s)` : '🗑 Delete History Record';
+        descEl.innerHTML = 'Only <strong>Central IE</strong> members can delete archived history records. Deleted entries stay removed from History Archive and will not be re-added on future saves.';
+        previewEl.innerHTML = isBulk
+          ? `<div><strong>Selected Records:</strong> ${ids.length} approved history sheet(s)</div><div><strong>Action:</strong> Permanently remove from History Archive (synced to Firebase)</div>`
+          : `<div><strong>Item:</strong> ${esc(rec.itemNo)} (${esc(rec.plant)})</div><div><strong>Date:</strong> ${esc(formatDate(rec.date))} &nbsp;|&nbsp; <strong>Total:</strong> LKR ${rec.totalAmount.toFixed(2)}</div>`;
+        reasonLabel.textContent = 'Deletion Reason (Optional)';
+        reasonInp.placeholder = 'e.g., Duplicate or test entry';
+        confirmBtn.className = 'dh-btn danger';
+        confirmBtn.textContent = isBulk ? `Delete ${ids.length} Record(s)` : 'Delete Permanently';
+      }
+
       revOverlay.classList.add('open');
-      revOverlay.querySelector('#dhRevReason').focus();
+      if (mode === 'revise') {
+        reasonInp.focus();
+      } else {
+        pinInp.focus();
+      }
     }
 
-    function confirmCentralRevision() {
+    function confirmCentralAction() {
+      if (!pinAction) return;
       const revOverlay = document.getElementById('dsiReviseOverlay');
       const reason = revOverlay.querySelector('#dhRevReason').value.trim();
       const pin = revOverlay.querySelector('#dhRevPin').value.trim();
       const errEl = revOverlay.querySelector('#dhRevErr');
 
-      if (!reason) { errEl.textContent = 'Please enter a revision reason for the audit trail.'; return; }
-      if (!pin) { errEl.textContent = 'Please enter a valid Central IE PIN.'; return; }
+      if (pinAction.mode === 'revise' && !reason) {
+        errEl.textContent = 'Please enter a revision reason for the audit trail.';
+        return;
+      }
+      if (!pin) {
+        errEl.textContent = 'Please enter a valid Central IE PIN.';
+        return;
+      }
 
       const store = loadPortalState();
       if (!store) return;
+
+      // Sync latest approved requests into store.data before revising/deleting
+      syncHistoryArchive(store.data);
+
       const users = Array.isArray(store.data.users) ? store.data.users : [];
       const approver = users.find((u) => isCentralUser(u) && String(u.pin) === pin);
 
       if (!approver) {
-        errEl.textContent = 'Invalid PIN — only Central IE PINs can approve historical rate revisions.';
+        errEl.textContent = 'Invalid PIN — only Central IE PINs can revise or delete history records.';
         return;
       }
 
-      const target = (store.data.historyArchive || []).find((r) => r.id === pendingReviseId);
-      if (!target) return;
-
-      const oldTotal = target.totalAmount;
-      target.operations = target.operations.map((op) => {
-        const mr = getMasterRateFor(store.data, target.plant, op.opType);
-        const newRate = Number.isFinite(mr) ? mr : op.lockedRate;
-        const newAmt = Number((op.smv * newRate).toFixed(2));
-        return { ...op, lockedRate: Number(newRate.toFixed(4)), lockedAmount: newAmt };
-      });
-      target.totalAmount = Number(target.operations.reduce((s, o) => s + o.lockedAmount, 0).toFixed(2));
-      target.lockedAt = new Date().toISOString();
-      if (!Array.isArray(target.auditLog)) target.auditLog = [];
-      target.auditLog.push({
-        at: new Date().toISOString(),
-        approvedBy: approver.name,
-        reason,
-        oldTotal,
-        newTotal: target.totalAmount
-      });
-
-      // Also sync updated approved rates back to matching live request if still present
-      const liveReq = (store.data.requests || []).find((r) => extractRequestMeta(r, store.data).id === target.id);
-      if (liveReq) {
-        const rawOps = liveReq.operations || liveReq.ops || liveReq.rows || liveReq.items;
-        if (Array.isArray(rawOps) && rawOps.length === target.operations.length) {
-          rawOps.forEach((op, idx) => {
-            op.lockedRate = target.operations[idx].lockedRate;
-            op.lockedAmount = target.operations[idx].lockedAmount;
-            if ('rate' in op) op.rate = target.operations[idx].lockedRate;
-            if ('amount' in op) op.amount = target.operations[idx].lockedAmount;
-          });
+      if (pinAction.mode === 'revise') {
+        const targetId = String(pinAction.ids[0]);
+        const target = (store.data.historyArchive || []).find((r) => String(r.id) === targetId);
+        if (!target) {
+          errEl.textContent = 'Record not found in history archive.';
+          return;
         }
+
+        const oldTotal = target.totalAmount;
+        target.operations = target.operations.map((op) => {
+          const mr = getMasterRateFor(store.data, target.plant, op.opType);
+          const newRate = Number.isFinite(mr) ? mr : op.lockedRate;
+          const newAmt = Number((op.smv * newRate).toFixed(2));
+          return { ...op, lockedRate: Number(newRate.toFixed(4)), lockedAmount: newAmt };
+        });
+        target.totalAmount = Number(target.operations.reduce((s, o) => s + o.lockedAmount, 0).toFixed(2));
+        target.lockedAt = new Date().toISOString();
+        if (!Array.isArray(target.auditLog)) target.auditLog = [];
+        target.auditLog.push({
+          at: new Date().toISOString(),
+          approvedBy: approver.name,
+          reason,
+          oldTotal,
+          newTotal: target.totalAmount
+        });
+
+        const liveReq = (store.data.requests || []).find((r) => extractRequestMeta(r, store.data).id === target.id);
+        if (liveReq) {
+          const rawOps = liveReq.operations || liveReq.ops || liveReq.rows || liveReq.items;
+          if (Array.isArray(rawOps) && rawOps.length === target.operations.length) {
+            rawOps.forEach((op, idx) => {
+              op.lockedRate = target.operations[idx].lockedRate;
+              op.lockedAmount = target.operations[idx].lockedAmount;
+              if ('rate' in op) op.rate = target.operations[idx].lockedRate;
+              if ('amount' in op) op.amount = target.operations[idx].lockedAmount;
+            });
+          }
+        }
+      } else {
+        // Delete single or filtered history entries and remember their IDs so they are not re-added
+        const idSet = new Set(pinAction.ids.map(String));
+        if (!Array.isArray(store.data.deletedHistoryIds)) store.data.deletedHistoryIds = [];
+        const deletedSet = new Set(store.data.deletedHistoryIds.map(String));
+        idSet.forEach((id) => deletedSet.add(id));
+        store.data.deletedHistoryIds = Array.from(deletedSet);
+        store.data.historyArchive = (store.data.historyArchive || []).filter((r) => !idSet.has(String(r.id)));
       }
 
-      // Save through localStorage.setItem so Firebase auto-syncs the approved revision
+      // Save through localStorage.setItem so Firebase auto-syncs the update
       allowCentralRevision = true;
       localStorage.setItem(store.key, JSON.stringify(store.data));
       allowCentralRevision = false;
+      pinAction = null;
 
       revOverlay.classList.remove('open');
       renderHistory();
@@ -5029,17 +5107,16 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `dsi-rate-history-${isCentralUser(user) ? 'ALL' : normPlant(user?.plant)}.csv`;
+      a.download = `dsi-approved-history-${isCentralUser(user) ? 'ALL' : normPlant(user?.plant)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    /* ---------- Visibility Watcher (Show button only when logged in) ---------- */
+    /* ---------- Visibility Watcher ---------- */
     function refreshButtonVisibility() {
       const store = loadPortalState();
       if (!store || !historyBtnEl) return;
       const user = detectActiveUser(store.data);
-      // Show only once logged in (when login modal isn't blocking)
       if (user) {
         historyBtnEl.style.display = 'flex';
         historyBtnEl.textContent = isCentralUser(user)
@@ -5052,11 +5129,6 @@
 
     function init() {
       buildUI();
-      // Initial silent snapshot of existing requests
-      const store = loadPortalState();
-      if (store) {
-        syncHistoryArchive(store.data);
-      }
       refreshButtonVisibility();
       setInterval(refreshButtonVisibility, 1200);
     }
