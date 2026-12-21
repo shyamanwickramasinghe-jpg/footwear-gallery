@@ -3580,151 +3580,167 @@
       }
     })();
   </script>
-  
-  <!-- 1-CLICK ONEDRIVE RECONNECT PATCH -->
-<script>
+
+    <!-- FIREBASE AUTO-SYNC PATCH -->
+  <script>
 (function () {
-  if (!('showOpenFilePicker' in window) || !('indexedDB' in window)) return;
+  const FB_URL = 'https://gen-lang-client-0533189913-default-rtdb.asia-southeast1.firebasedatabase.app/dsi_portal_v1.json';
+  const origSetItem = Storage.prototype.setItem;
+  let suppressPush = false;
+  let pushTimer = null;
+  let lastPayload = null;
+  let pendingCloud = null;
+  let pillEl = null;
 
-  const DB_NAME = 'dsi_portal_file_handle_db';
-  const STORE_NAME = 'handles';
-  const KEY = 'onedrive_json';
-
-  const origOpenPicker = window.showOpenFilePicker.bind(window);
-  const origSavePicker = window.showSaveFilePicker ? window.showSaveFilePicker.bind(window) : null;
-
-  let savedHandle = null;
-  let pendingReconnectHandle = null;
-  let barEl = null;
-
-  function openDB() {
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => {
-        if (!req.result.objectStoreNames.contains(STORE_NAME)) {
-          req.result.createObjectStore(STORE_NAME);
-        }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function saveHandle(handle) {
+  function isPortalState(key, val) {
+    if (!key || !val || key === 'dsi_portal_saved_login_v1' || val[0] !== '{') return false;
     try {
-      const db = await openDB();
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put(handle, KEY);
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
-      });
-      savedHandle = handle;
-      hideBar();
-    } catch (e) { console.warn('Could not save file handle:', e); }
+      const o = JSON.parse(val);
+      return o && typeof o === 'object' && Array.isArray(o.requests) &&
+        (Array.isArray(o.users) || Array.isArray(o.masterRates) || Array.isArray(o.rates) || Array.isArray(o.operationTypes));
+    } catch { return false; }
   }
 
-  async function loadHandle() {
+  function hasRealData(payload) {
     try {
-      const db = await openDB();
-      return await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const req = tx.objectStore(STORE_NAME).get(KEY);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-      });
-    } catch { return null; }
+      const o = JSON.parse(payload);
+      return (o.requests && o.requests.length > 0) ||
+        (o.masterRates && o.masterRates.length > 0) ||
+        (o.rates && o.rates.length > 0);
+    } catch { return false; }
   }
 
-  async function clearHandle() {
-    try {
-      const db = await openDB();
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).delete(KEY);
-    } catch {}
-    savedHandle = null;
-    hideBar();
+  function findLocalState() {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      const v = localStorage.getItem(k);
+      if (isPortalState(k, v)) return { key: k, payload: v };
+    }
+    return null;
   }
 
-  function hideBar() {
-    if (barEl) barEl.style.display = 'none';
-  }
-
-  function showBar(fileName) {
-    if (!barEl) {
-      barEl = document.createElement('div');
-      barEl.id = 'dsiOneClickReconnectBar';
-      barEl.style.cssText = 'position:fixed;bottom:24px;left:24px;z-index:9999;display:flex;align-items:center;gap:8px;background:#0f1c3f;color:#fff;border:1px solid #3b82f6;border-radius:999px;padding:8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-family:system-ui,sans-serif;font-size:13px;';
-      barEl.innerHTML =
-        '<button type="button" id="dsiReconnectBtn" style="background:#e11d48;color:#fff;border:none;border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;">⚡ Reconnect OneDrive</button>' +
-        '<span id="dsiReconnectName" style="opacity:.85;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>' +
-        '<button type="button" id="dsiReconnectClose" title="Dismiss" style="background:transparent;color:#94a3b8;border:none;font-size:16px;cursor:pointer;padding:0 4px;">×</button>';
-      document.body.appendChild(barEl);
-
-      barEl.querySelector('#dsiReconnectClose').addEventListener('click', hideBar);
-      barEl.querySelector('#dsiReconnectBtn').addEventListener('click', async () => {
-        if (!savedHandle) return;
-        const btn = barEl.querySelector('#dsiReconnectBtn');
-        btn.disabled = true;
-        btn.textContent = 'Connecting...';
-        try {
-          const perm = await savedHandle.requestPermission({ mode: 'readwrite' });
-          if (perm !== 'granted') {
-            btn.disabled = false;
-            btn.textContent = '⚡ Reconnect OneDrive';
-            return;
-          }
-          const openBtn = Array.from(document.querySelectorAll('button')).find(b =>
-            /open\s*&\s*link\s*existing\s*json/i.test(b.textContent || '')
-          );
-          if (!openBtn) throw new Error('Sync button not found');
-          pendingReconnectHandle = savedHandle;
-          setTimeout(() => { pendingReconnectHandle = null; }, 3000);
-          openBtn.click();
-          hideBar();
-        } catch (err) {
-          console.warn('1-Click reconnect failed:', err);
-          await clearHandle();
-          alert('Saved file link expired or moved. Click "Shared File Sync" to pick the file again.');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = '⚡ Reconnect OneDrive';
+  function setPill(mode, text) {
+    if (!pillEl) {
+      pillEl = document.createElement('button');
+      pillEl.type = 'button';
+      pillEl.id = 'dsiCloudSyncPill';
+      pillEl.style.cssText = 'position:fixed;bottom:24px;left:24px;z-index:9999;display:flex;align-items:center;gap:8px;border-radius:999px;padding:8px 14px;font-family:system-ui,sans-serif;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4);border:1px solid #334155;background:#0f172a;color:#e2e8f0;';
+      pillEl.addEventListener('click', () => {
+        if (pendingCloud) {
+          applyCloudAndReload(pendingCloud);
+        } else {
+          checkCloud(true);
         }
       });
+      document.body.appendChild(pillEl);
     }
-    barEl.querySelector('#dsiReconnectName').textContent = fileName || 'dsi-rate-portal-data.json';
-    barEl.style.display = 'flex';
+    const styles = {
+      ok:    { bg: '#064e3b', border: '#10b981', color: '#ecfdf5' },
+      sync:  { bg: '#1e293b', border: '#64748b', color: '#f1f5f9' },
+      new:   { bg: '#1d4ed8', border: '#60a5fa', color: '#ffffff' },
+      error: { bg: '#7f1d1d', border: '#f87171', color: '#fef2f2' }
+    }[mode] || { bg: '#0f172a', border: '#334155', color: '#e2e8f0' };
+
+    pillEl.style.background = styles.bg;
+    pillEl.style.borderColor = styles.border;
+    pillEl.style.color = styles.color;
+    pillEl.textContent = text;
   }
 
-  window.showOpenFilePicker = async function (...args) {
-    if (pendingReconnectHandle) {
-      const h = pendingReconnectHandle;
-      pendingReconnectHandle = null;
-      return [h];
+  function applyCloudAndReload(cloud) {
+    suppressPush = true;
+    origSetItem.call(localStorage, cloud.key, cloud.payload);
+    suppressPush = false;
+    sessionStorage.setItem('dsi_fb_last_reload', String(cloud.updatedAt || ''));
+    location.reload();
+  }
+
+  async function pushToCloud(key, payload) {
+    setPill('sync', '☁️ Saving to cloud...');
+    try {
+      const updatedAt = Date.now();
+      const res = await fetch(FB_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, payload, updatedAt })
+      });
+      if (res.status === 401 || res.status === 403) {
+        setPill('error', '⚠️ Publish Firebase Rules');
+        return;
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      lastPayload = payload;
+      pendingCloud = null;
+      setPill('ok', '☁️ Cloud Synced');
+    } catch (err) {
+      console.warn('Cloud save error:', err);
+      setPill('error', '⚠️ Sync offline — Retry');
     }
-    const handles = await origOpenPicker(...args);
-    if (handles && handles[0]) saveHandle(handles[0]);
-    return handles;
+  }
+
+  Storage.prototype.setItem = function (key, value) {
+    origSetItem.apply(this, arguments);
+    if (this === window.localStorage && !suppressPush) {
+      const strVal = String(value);
+      if (isPortalState(key, strVal)) {
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(() => pushToCloud(key, strVal), 300);
+      }
+    }
   };
 
-  if (origSavePicker) {
-    window.showSaveFilePicker = async function (...args) {
-      const handle = await origSavePicker(...args);
-      if (handle) saveHandle(handle);
-      return handle;
-    };
+  async function checkCloud(manual) {
+    if (manual) setPill('sync', '☁️ Checking cloud...');
+    try {
+      const res = await fetch(FB_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      if (res.status === 401 || res.status === 403) {
+        setPill('error', '⚠️ Publish Firebase Rules');
+        return;
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const cloud = await res.json();
+
+      if (cloud && cloud.key && typeof cloud.payload === 'string') {
+        const localVal = localStorage.getItem(cloud.key);
+        if (localVal !== cloud.payload) {
+          if (manual || (!lastPayload && sessionStorage.getItem('dsi_fb_last_reload') !== String(cloud.updatedAt || ''))) {
+            applyCloudAndReload(cloud);
+            return;
+          }
+          pendingCloud = cloud;
+          setPill('new', '🔄 New update — Click to sync');
+        } else {
+          lastPayload = cloud.payload;
+          pendingCloud = null;
+          setPill('ok', '☁️ Cloud Synced');
+        }
+      } else {
+        const local = findLocalState();
+        if (local && hasRealData(local.payload)) {
+          await pushToCloud(local.key, local.payload);
+        } else {
+          setPill('ok', '☁️ Cloud Ready');
+        }
+      }
+    } catch (err) {
+      console.warn('Cloud fetch error:', err);
+      setPill('error', '⚠️ Sync offline — Retry');
+    }
   }
 
-  async function init() {
-    savedHandle = await loadHandle();
-    if (savedHandle) showBar(savedHandle.name);
+  function init() {
+    setPill('sync', '☁️ Connecting...');
+    checkCloud(false);
+    setInterval(() => { if (!document.hidden) checkCloud(false); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkCloud(false); });
   }
+
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', init);
   } else {
     init();
   }
-})();
-</script>
+   })();
+  </script>
 </body>
 </html>
