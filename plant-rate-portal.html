@@ -12,8 +12,8 @@
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --navy-header: #0b1f3a;
-      --dsi-red: #e11d48;
-      --dsi-red-hover: #be123c;
+      --dsi-red: #d91b3a;
+      --dsi-red-hover: #b81430;
       --radius-sm: 6px;
       --radius-md: 10px;
       --radius-lg: 14px;
@@ -22,13 +22,13 @@
     }
 
     [data-theme="dark"] {
-      --bg-page: #0b1120;
-      --bg-surface: #111827;
-      --bg-surface-2: #182235;
-      --bg-input: #0f172a;
+      --bg-page: #0b1220;
+      --bg-surface: #111a2e;
+      --bg-surface-2: #17233b;
+      --bg-input: #0e1729;
       --bg-hover: rgba(255, 255, 255, 0.04);
-      --border: #1e293b;
-      --border-strong: #334155;
+      --border: #1e2d4a;
+      --border-strong: #33486e;
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
@@ -94,20 +94,26 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 112px;
-      height: 42px;
+      width: 96px;
+      height: 38px;
       background: #001464;
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 3px;
       color: #f01e23;
       font-family: Georgia, "Times New Roman", serif;
       font-weight: 900;
-      font-size: 26px;
+      font-size: 24px;
       letter-spacing: 2.5px;
       line-height: 1;
       user-select: none;
       flex-shrink: 0;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    .dsi-logo-badge.login-logo {
+      width: 112px;
+      height: 44px;
+      font-size: 27px;
+      margin: 0 auto 12px;
     }
 
     /* ==========================================================================
@@ -119,7 +125,7 @@
       align-items: center;
       justify-content: center;
       padding: 1.5rem;
-      background: radial-gradient(circle at top, rgba(11, 31, 58, 0.65), var(--bg-page) 65%);
+      background: radial-gradient(circle at top, rgba(11, 31, 58, 0.7), var(--bg-page) 65%);
     }
     .login-card {
       width: 100%;
@@ -136,7 +142,6 @@
       text-align: center;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .login-banner .dsi-logo-badge { margin: 0 auto 12px; }
     .login-banner h1 { margin: 0; font-size: 1.25rem; font-weight: 700; color: #ffffff; }
     .login-banner p { margin: 0.25rem 0 0; font-size: 0.8rem; color: #94a3b8; }
     .login-body { padding: 1.5rem; }
@@ -268,7 +273,7 @@
     /* ==========================================================================
        MAIN LAYOUT & CARDS
        ========================================================================== */
-    .container { max-width: 1480px; margin: 0 auto; padding: 1.25rem 1.25rem 5rem; }
+    .container { max-width: 1480px; margin: 0 auto; padding: 1.25rem 1.25rem 6rem; }
     .page-header {
       display: flex;
       align-items: flex-end;
@@ -433,7 +438,7 @@
       border-radius: var(--radius-md);
       background: var(--bg-surface-2);
     }
-    table { width: 100%; border-collapse: collapse; min-width: 560px; }
+    table { width: 100%; border-collapse: collapse; min-width: 540px; }
     th {
       text-align: left;
       font-size: 0.73rem;
@@ -583,7 +588,7 @@
     .op-chip button { background: none; border: none; color: var(--danger); cursor: pointer; padding: 0; font-size: 0.85rem; line-height: 1; }
 
     /* ==========================================================================
-       MODALS, LIGHTBOX & TOASTS
+       MODALS, LIGHTBOX & TOASTS (ALL HIDDEN BY DEFAULT)
        ========================================================================== */
     .modal-backdrop {
       position: fixed;
@@ -594,7 +599,7 @@
       align-items: center;
       justify-content: center;
       padding: 1rem;
-      z-index: 120;
+      z-index: 950;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
@@ -632,9 +637,9 @@
     }
     .toast-container {
       position: fixed;
-      bottom: 5.2rem;
-      right: 1.25rem;
-      z-index: 200;
+      bottom: 84px;
+      right: 24px;
+      z-index: 1000;
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
@@ -671,17 +676,17 @@
     .toast-undo-btn:hover { background: rgba(255, 255, 255, 0.28); }
 
     /* ==========================================================================
-       FLOATING BUILT-IN SMART CHATBOT (DSI IE ASSISTANT)
+       FLOATING BUILT-IN SMART CHATBOT (NEVER CLIPPED)
        ========================================================================== */
     .chat-fab {
       position: fixed;
-      bottom: 1.25rem;
-      right: 1.25rem;
-      z-index: 110;
+      bottom: 24px;
+      right: 24px;
+      z-index: 900;
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.72rem 1.15rem;
+      padding: 0.75rem 1.2rem;
       border-radius: var(--radius-full);
       background: var(--dsi-red);
       color: #ffffff;
@@ -689,24 +694,24 @@
       font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(225, 29, 72, 0.45);
+      box-shadow: 0 8px 24px rgba(217, 27, 58, 0.45);
       transition: transform var(--transition), background var(--transition);
     }
     .chat-fab:hover { background: var(--dsi-red-hover); transform: translateY(-2px); }
 
     .chat-drawer {
       position: fixed;
-      bottom: 4.8rem;
-      right: 1.25rem;
+      bottom: 84px;
+      right: 24px;
       width: 390px;
-      max-width: calc(100vw - 2rem);
-      height: 530px;
-      max-height: calc(100vh - 6.5rem);
+      max-width: calc(100vw - 32px);
+      height: 520px;
+      max-height: calc(100vh - 110px);
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-modal);
-      z-index: 115;
+      z-index: 910;
       display: none;
       flex-direction: column;
       overflow: hidden;
@@ -788,12 +793,12 @@
 <body>
 
   <!-- ========================================================================
-       1. FULL-SCREEN LOGIN VIEW
+       1. FULL-SCREEN LOGIN VIEW (#loginOverlay)
        ======================================================================== -->
-  <section id="loginScreen" class="login-screen">
+  <section id="loginOverlay" class="login-screen">
     <div class="login-card">
       <div class="login-banner">
-        <div class="dsi-logo-badge">DSI</div>
+        <div class="dsi-logo-badge login-logo">DSI</div>
         <h1>DSI Foottech</h1>
         <p>D. Samson Industries (Pvt) Ltd — Plant Operation-Rate Portal</p>
       </div>
@@ -802,8 +807,8 @@
 
         <form id="loginForm" autocomplete="off">
           <div class="field">
-            <label for="loginUser">Select Team Member <span class="req">*</span></label>
-            <select id="loginUser" class="select">
+            <label for="loginUserSelect">Select Team Member <span class="req">*</span></label>
+            <select id="loginUserSelect" class="select">
               <option value="">-- Choose your name --</option>
               <optgroup label="Central IE (All Plants)">
                 <option value="u_shyaman">Shyaman Wickramasinghe</option>
@@ -831,9 +836,9 @@
           </div>
 
           <div class="field">
-            <label for="loginPin">Personal PIN <span class="req">*</span></label>
+            <label for="loginPinInput">Personal PIN <span class="req">*</span></label>
             <div class="pin-input-wrap">
-              <input type="password" id="loginPin" class="input" placeholder="Enter your personal PIN" maxlength="12" inputmode="numeric" autocomplete="new-password" />
+              <input type="password" id="loginPinInput" class="input" placeholder="Enter your personal PIN" maxlength="12" inputmode="numeric" autocomplete="new-password" />
               <button type="button" class="pin-eye-btn" id="btnToggleLoginPin" title="Show / Hide PIN">👁</button>
             </div>
           </div>
@@ -1003,7 +1008,7 @@
               <div class="field" style="margin-top:1.05rem;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
                   <label style="margin:0;">Operations List <span class="req">*</span></label>
-                  <button type="button" class="btn btn-secondary btn-sm" id="btnAddOpRow">+ Add operation</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnAddOpRow">+ Add Row</button>
                 </div>
                 <div class="table-wrap">
                   <table>
@@ -1032,9 +1037,9 @@
 
               <!-- PASTE MANY OPERATIONS -->
               <div class="paste-box">
-                <h3>Paste many operations</h3>
+                <h3>Excel Bulk Paste</h3>
                 <p class="helper" style="margin:0 0 0.55rem;">
-                  Paste Operation &amp; SMV columns directly from Excel (2-column, 3-column, or full tables with headers like <em>Operation Description</em> and <em>New SMV</em>).
+                  Paste Operation &amp; SMV columns directly from Excel (tab-separated; headers like <em>Operation Description</em> and <em>SMV</em> are skipped automatically).
                 </p>
                 <textarea id="excelPasteArea" class="textarea" style="font-family:var(--font-mono);font-size:0.8rem;" placeholder="UPPER STRAP ZIGZAG	0.457&#10;UPPER EDGE STITCHING	0.473"></textarea>
                 <div style="margin-top:0.55rem;display:flex;gap:0.5rem;">
@@ -1045,8 +1050,8 @@
 
               <div class="divider"></div>
               <div style="display:flex;gap:0.7rem;flex-wrap:wrap;">
-                <button type="button" class="btn btn-primary" id="btnSubmitRequest">Create rate request</button>
-                <button type="button" class="btn btn-danger-outline" id="btnClearSheet">Clear sheet (PIN)</button>
+                <button type="button" class="btn btn-primary" id="btnSubmitRequest">Submit Rate Sheet for Approval</button>
+                <button type="button" class="btn btn-danger-outline" id="btnClearSheet">Clear Sheet (PIN)</button>
               </div>
             </div>
           </div>
@@ -1196,7 +1201,7 @@
             <div class="card-header">
               <div>
                 <h2>Saved master rates</h2>
-                <p>Priority: Plant+Operation → Plant+Type → All Plants+Operation → All Plants+Type</p>
+                <p>Priority: Plant+Operation → All Plants+Operation → Plant+Type → All Plants+Type</p>
               </div>
               <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
                 <div class="queue-tabs">
@@ -1373,26 +1378,26 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="pinDeleteModal">
+  <div class="modal-backdrop" id="pinConfirmModal">
     <div class="modal" style="max-width:420px;">
       <div class="modal-header">
-        <h3 id="pinDeleteTitle">🔒 Confirm Delete with PIN</h3>
-        <button type="button" class="btn btn-secondary btn-icon" data-close="pinDeleteModal">✕</button>
+        <h3 id="pinConfirmTitle">🔒 Confirm Delete with PIN</h3>
+        <button type="button" class="btn btn-secondary btn-icon" data-close="pinConfirmModal">✕</button>
       </div>
-      <form id="pinDeleteForm" autocomplete="off">
+      <form id="pinConfirmForm" autocomplete="off">
         <div class="modal-body">
-          <p id="pinDeleteMessage" style="margin:0 0 0.85rem;font-size:0.88rem;"></p>
-          <div id="pinDeleteError" class="login-error hidden"></div>
+          <p id="pinConfirmMessage" style="margin:0 0 0.85rem;font-size:0.88rem;"></p>
+          <div id="pinConfirmError" class="login-error hidden"></div>
           <div class="field" style="margin-bottom:0;">
-            <label for="pinDeleteInput">Enter your PIN (or a Central IE PIN) <span class="req">*</span></label>
+            <label for="pinConfirmInput">Enter your PIN (or a Central IE PIN) <span class="req">*</span></label>
             <div class="pin-input-wrap">
-              <input type="password" id="pinDeleteInput" class="input" placeholder="Enter PIN to confirm" maxlength="12" inputmode="numeric" autocomplete="new-password" />
+              <input type="password" id="pinConfirmInput" class="input" placeholder="Enter PIN to confirm" maxlength="12" inputmode="numeric" autocomplete="new-password" />
               <button type="button" class="pin-eye-btn" id="btnToggleDeletePin" title="Show / Hide PIN">👁</button>
             </div>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-close="pinDeleteModal">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-close="pinConfirmModal">Cancel</button>
           <button type="submit" class="btn btn-primary">Confirm Delete</button>
         </div>
       </form>
@@ -1441,7 +1446,7 @@
          ====================================================================== */
       const STORAGE_KEY = "dsi_foottech_rate_portal_v4";
       const LEGACY_KEYS = ["dsi_foottech_rate_portal_v3", "dsi_foottech_rate_portal_v2", "dsi_foottech_rate_portal_v1"];
-      const THEME_KEY = "dsi_foottech_theme_v4";
+      const THEME_KEY = "dsi_portal_theme_v1";
       const SAVED_LOGIN_KEY = "dsi_portal_saved_login_v1";
       const DEFAULT_OP_TYPES = ["Cutting", "Marking", "Printing", "Sewing", "Assembly"];
       const PLANTS = ["All Plants", "MP", "BP", "KP", "SP", "GP", "EPP"];
@@ -1561,69 +1566,7 @@
       }
 
       /* ======================================================================
-         25-STEP UNDO SYSTEM
-         ====================================================================== */
-      function pushUndoSnapshot(label) {
-        const snap = {
-          label,
-          users: JSON.parse(JSON.stringify(state.users)),
-          operationTypes: [...state.operationTypes],
-          rates: JSON.parse(JSON.stringify(state.rates)),
-          requests: JSON.parse(JSON.stringify(state.requests)),
-          draftOps: JSON.parse(JSON.stringify(state.draftOps)),
-          draftPhoto: state.draftPhoto
-        };
-        state.undoStack.push(snap);
-        if (state.undoStack.length > MAX_UNDO) state.undoStack.shift();
-        updateUndoButtons();
-      }
-
-      function updateUndoButtons() {
-        const count = state.undoStack.length;
-        const lastLabel = count ? state.undoStack[count - 1].label : "";
-        document.querySelectorAll(".js-undo-btn").forEach(btn => {
-          btn.disabled = count === 0;
-          btn.title = count ? `Undo: ${lastLabel} (${count} available)` : "Nothing to undo";
-        });
-      }
-
-      function performUndo() {
-        if (state.undoStack.length === 0) return toast("Nothing to undo.", "info");
-        const snap = state.undoStack.pop();
-        state.users = snap.users;
-        state.operationTypes = snap.operationTypes;
-        state.rates = snap.rates;
-        state.requests = snap.requests;
-        state.draftOps = snap.draftOps;
-        setDraftPhoto(snap.draftPhoto);
-        saveState(true);
-        renderAll();
-        updateUndoButtons();
-        toast(`Undone: ${snap.label}`, "success");
-      }
-
-      /* ======================================================================
-         PIN-PROTECTED DELETE CONFIRMATION MODAL
-         ====================================================================== */
-      function askPinConfirm(title, message, onVerified) {
-        $("pinDeleteTitle").textContent = "🔒 " + title;
-        $("pinDeleteMessage").textContent = message;
-        $("pinDeleteError").classList.add("hidden");
-        $("pinDeleteInput").value = "";
-        $("pinDeleteInput").type = "password";
-        pinDeleteCallback = onVerified;
-        openModal("pinDeleteModal");
-        setTimeout(() => $("pinDeleteInput").focus(), 60);
-      }
-
-      function verifyDeletePin(entered) {
-        if (!entered) return false;
-        if (state.currentUser && String(state.currentUser.pin) === entered) return true;
-        return state.users.some(u => u.role === "central" && String(u.pin) === entered);
-      }
-
-      /* ======================================================================
-         DATA NORMALIZATION & PERSISTENCE
+         BULLETPROOF STATE NORMALIZATION & PERSISTENCE
          ====================================================================== */
       function normalizeUsers(rawUsers) {
         const defaults = DEFAULT_USERS.map(u => ({ ...u }));
@@ -1663,12 +1606,22 @@
         return list;
       }
 
-      function applyLoadedData(parsed) {
-        if (!parsed || typeof parsed !== "object") return;
-        state.users = normalizeUsers(parsed.users);
-        state.rates = Array.isArray(parsed.rates) ? parsed.rates : [];
-        state.requests = Array.isArray(parsed.requests) ? parsed.requests : [];
-        state.operationTypes = normalizeOpTypes(parsed.operationTypes, parsed.customOpTypes, state.rates);
+      function normalizeState(raw) {
+        if (!raw || typeof raw !== "object") {
+          state.users = DEFAULT_USERS.map(u => ({ ...u }));
+          state.operationTypes = [...DEFAULT_OP_TYPES];
+          state.rates = [];
+          state.requests = [];
+          return;
+        }
+        state.users = normalizeUsers(raw.users);
+        state.rates = Array.isArray(raw.rates)
+          ? raw.rates.filter(r => r && typeof r === "object" && r.opType && !isNaN(Number(r.ratePerMin)))
+          : [];
+        state.requests = Array.isArray(raw.requests)
+          ? raw.requests.filter(req => req && typeof req === "object" && Array.isArray(req.ops))
+          : [];
+        state.operationTypes = normalizeOpTypes(raw.operationTypes, raw.customOpTypes, state.rates);
       }
 
       function loadState() {
@@ -1683,10 +1636,11 @@
               if (raw) break;
             }
           }
-          if (raw) applyLoadedData(JSON.parse(raw));
+          if (raw) normalizeState(JSON.parse(raw));
+          else normalizeState(null);
         } catch (err) {
-          state.users = DEFAULT_USERS.map(u => ({ ...u }));
-          state.operationTypes = [...DEFAULT_OP_TYPES];
+          console.error("loadState recovery:", err);
+          normalizeState(null);
         }
       }
 
@@ -1726,7 +1680,7 @@
         try {
           const file = await state.fileHandle.getFile();
           const text = await file.text();
-          if (text.trim()) applyLoadedData(JSON.parse(text));
+          if (text.trim()) normalizeState(JSON.parse(text));
           saveState(false);
           renderAll();
           if (showToast) toast("Reloaded latest data from " + state.fileHandle.name, "success");
@@ -1765,7 +1719,258 @@
       }
 
       /* ======================================================================
-         THEME
+         OPERATION TYPES, RATE LOOKUP & PHOTO COMPRESSION HELPERS
+         ====================================================================== */
+      function addOperationType(rawName, showFeedback = true) {
+        const clean = String(rawName || "").trim();
+        if (!clean || norm(clean) === "other") return "";
+        const existing = state.operationTypes.find(t => norm(t) === norm(clean));
+        if (existing) {
+          if (showFeedback) toast(`"${existing}" is already in the operation type list.`, "info");
+          return existing;
+        }
+        pushUndoSnapshot(`Add operation type "${clean}"`);
+        state.operationTypes.push(clean);
+        saveState(true);
+        renderOperationTypeDropdowns();
+        if (showFeedback) toast(`Added "${clean}" to Operation Types.`, "success", true);
+        return clean;
+      }
+
+      function renderOperationTypeDropdowns() {
+        const selects = [$("opTypeSelect"), $("rateOpTypeSelect")];
+        selects.forEach(sel => {
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = `<option value="">Select operation type</option>`;
+          state.operationTypes.forEach(t => {
+            const opt = document.createElement("option");
+            opt.value = t;
+            opt.textContent = t;
+            sel.appendChild(opt);
+          });
+          const otherOpt = document.createElement("option");
+          otherOpt.value = "Other";
+          otherOpt.textContent = "Other (Add new...)";
+          sel.appendChild(otherOpt);
+          if (prev && (prev === "Other" || state.operationTypes.includes(prev))) {
+            sel.value = prev;
+          }
+        });
+      }
+
+      // 4-Level Priority Lookup:
+      // 1. Plant + Type + Specific Operation
+      // 2. All Plants + Type + Specific Operation
+      // 3. Plant + Type (all operations)
+      // 4. All Plants + Type (all operations)
+      function findMatchingRate(plant, opType, opName) {
+        const p = norm(plant);
+        const t = norm(opType);
+        const n = norm(opName);
+        if (!t && !n) return null;
+
+        let match = null;
+        if (p && t && n) {
+          match = state.rates.find(r => norm(r.plant) === p && norm(r.opType) === t && norm(r.opName) === n);
+          if (match) return Number(match.ratePerMin);
+        }
+        if (t && n) {
+          match = state.rates.find(r => norm(r.plant) === "all plants" && norm(r.opType) === t && norm(r.opName) === n);
+          if (match) return Number(match.ratePerMin);
+        }
+        if (p && t) {
+          match = state.rates.find(r => norm(r.plant) === p && norm(r.opType) === t && !norm(r.opName));
+          if (match) return Number(match.ratePerMin);
+        }
+        if (t) {
+          match = state.rates.find(r => norm(r.plant) === "all plants" && norm(r.opType) === t && !norm(r.opName));
+          if (match) return Number(match.ratePerMin);
+        }
+        return null;
+      }
+
+      function recalcPendingRequestsFromMaster() {
+        state.requests.forEach(req => {
+          if (req.status !== "Pending Approval" && req.status !== "Pending Rate") return;
+          let missingAny = false;
+          req.ops.forEach(op => {
+            if (op.ratePerMin === null || op.ratePerMin === undefined || op.ratePerMin <= 0) {
+              const found = findMatchingRate(req.plant, op.opType || req.opType, op.desc);
+              if (found !== null) {
+                op.ratePerMin = found;
+                op.amount = +(op.smv * found).toFixed(2);
+              } else {
+                missingAny = true;
+              }
+            }
+          });
+          req.totalAmount = +req.ops.reduce((s, o) => s + (o.amount || 0), 0).toFixed(2);
+          req.status = missingAny ? "Pending Rate" : "Pending Approval";
+        });
+      }
+
+      function saveMasterRate(plant, opType, opName, rateVal, editingId = "") {
+        const cleanPlant = String(plant || "All Plants").trim();
+        let cleanType = String(opType || "").trim();
+        const cleanOpName = String(opName || "").trim();
+        const numRate = parseFloat(rateVal);
+
+        if (!cleanType) return toast("Please select or enter an Operation Type.", "error");
+        if (isNaN(numRate) || numRate <= 0) return toast("Please enter a valid Rate per minute (LKR > 0).", "error");
+
+        cleanType = addOperationType(cleanType, false) || cleanType;
+        pushUndoSnapshot(`Save rate (${cleanPlant} - ${cleanType})`);
+
+        if (editingId) {
+          const existing = state.rates.find(r => r.id === editingId);
+          if (existing) {
+            existing.plant = cleanPlant;
+            existing.opType = cleanType;
+            existing.opName = cleanOpName;
+            existing.ratePerMin = +numRate.toFixed(2);
+            existing.updatedAt = new Date().toISOString();
+          }
+        } else {
+          const dup = state.rates.find(r =>
+            norm(r.plant) === norm(cleanPlant) &&
+            norm(r.opType) === norm(cleanType) &&
+            norm(r.opName) === norm(cleanOpName)
+          );
+          if (dup) {
+            dup.ratePerMin = +numRate.toFixed(2);
+            dup.updatedAt = new Date().toISOString();
+          } else {
+            state.rates.unshift({
+              id: uid("rate"),
+              plant: cleanPlant,
+              opType: cleanType,
+              opName: cleanOpName,
+              ratePerMin: +numRate.toFixed(2),
+              updatedAt: new Date().toISOString()
+            });
+          }
+        }
+
+        recalcPendingRequestsFromMaster();
+        saveState(true);
+        renderAll();
+        toast(`Saved ${cleanPlant} • ${cleanType}${cleanOpName ? " (" + cleanOpName + ")" : ""}: LKR ${numRate.toFixed(2)}/min`, "success", true);
+      }
+
+      function setDraftPhoto(dataUrl) {
+        state.draftPhoto = dataUrl || "";
+        const img = $("photoPreviewImg");
+        const wrap = $("photoPreviewWrap");
+        const remBtn = $("btnRemovePhoto");
+        if (state.draftPhoto) {
+          img.src = state.draftPhoto;
+          wrap.classList.remove("hidden");
+          remBtn.classList.remove("hidden");
+        } else {
+          img.src = "";
+          wrap.classList.add("hidden");
+          remBtn.classList.add("hidden");
+          const fileInp = $("photoFileInput");
+          if (fileInp) fileInp.value = "";
+        }
+      }
+
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith("image/")) {
+            return reject(new Error("Please select a valid image file."));
+          }
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("Could not read image file."));
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("Invalid image data."));
+            img.onload = () => {
+              const maxDim = 700;
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL("image/jpeg", 0.72));
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      /* ======================================================================
+         25-STEP UNDO SYSTEM
+         ====================================================================== */
+      function pushUndoSnapshot(label) {
+        const snap = {
+          label,
+          users: JSON.parse(JSON.stringify(state.users)),
+          operationTypes: [...state.operationTypes],
+          rates: JSON.parse(JSON.stringify(state.rates)),
+          requests: JSON.parse(JSON.stringify(state.requests)),
+          draftOps: JSON.parse(JSON.stringify(state.draftOps)),
+          draftPhoto: state.draftPhoto
+        };
+        state.undoStack.push(snap);
+        if (state.undoStack.length > MAX_UNDO) state.undoStack.shift();
+        updateUndoButtons();
+      }
+
+      function updateUndoButtons() {
+        const count = state.undoStack.length;
+        const lastLabel = count ? state.undoStack[count - 1].label : "";
+        document.querySelectorAll(".js-undo-btn").forEach(btn => {
+          btn.disabled = count === 0;
+          btn.textContent = count ? `↶ Undo (${count})` : "↶ Undo";
+          btn.title = count ? `Undo: ${lastLabel} (${count} available)` : "Nothing to undo";
+        });
+      }
+
+      function performUndo() {
+        if (state.undoStack.length === 0) return toast("Nothing to undo.", "info");
+        const snap = state.undoStack.pop();
+        state.users = snap.users;
+        state.operationTypes = snap.operationTypes;
+        state.rates = snap.rates;
+        state.requests = snap.requests;
+        state.draftOps = snap.draftOps;
+        setDraftPhoto(snap.draftPhoto);
+        saveState(true);
+        renderAll();
+        updateUndoButtons();
+        toast(`Undone: ${snap.label}`, "success");
+      }
+
+      /* ======================================================================
+         PIN-PROTECTED DELETE CONFIRMATION MODAL
+         ====================================================================== */
+      function askPinConfirm(title, message, onVerified) {
+        $("pinConfirmTitle").textContent = "🔒 " + title;
+        $("pinConfirmMessage").textContent = message;
+        $("pinConfirmError").classList.add("hidden");
+        $("pinConfirmInput").value = "";
+        $("pinConfirmInput").type = "password";
+        pinDeleteCallback = onVerified;
+        openModal("pinConfirmModal");
+        setTimeout(() => $("pinConfirmInput").focus(), 60);
+      }
+
+      function verifyDeletePin(entered) {
+        if (!entered) return false;
+        if (state.currentUser && String(state.currentUser.pin) === entered) return true;
+        return state.users.some(u => u.role === "central" && String(u.pin) === entered);
+      }
+
+      /* ======================================================================
+         THEME & DEVICE-LOCAL SAVED LOGIN
          ====================================================================== */
       function applyTheme() {
         document.documentElement.setAttribute("data-theme", state.theme);
@@ -1774,9 +1979,6 @@
         $("themeLabel").textContent = isDark ? "Light Mode" : "Dark Mode";
       }
 
-      /* ======================================================================
-         DEVICE-LOCAL SAVED LOGIN (NEVER SYNCED TO ONEDRIVE)
-         ====================================================================== */
       function loadSavedLogin() {
         try {
           const raw = localStorage.getItem(SAVED_LOGIN_KEY);
@@ -1804,7 +2006,7 @@
       }
 
       function populateLoginUsers() {
-        const sel = $("loginUser");
+        const sel = $("loginUserSelect");
         if (!sel) return;
         const prev = sel.value;
         const groups = [
@@ -1836,7 +2038,13 @@
 
       function tryAutoSignIn() {
         const saved = loadSavedLogin();
-        if (!saved.autoSignIn || !saved.lastUserId) return;
+        if (!saved.autoSignIn || !saved.lastUserId) {
+          if (saved.lastUserId && saved.savedPins[saved.lastUserId]) {
+            $("loginUserSelect").value = saved.lastUserId;
+            $("loginPinInput").value = saved.savedPins[saved.lastUserId];
+          }
+          return;
+        }
         const user = state.users.find(u => u.id === saved.lastUserId);
         const savedPin = saved.savedPins[saved.lastUserId];
         if (user && savedPin && String(savedPin) === String(user.pin)) {
@@ -1846,10 +2054,10 @@
 
       function completeSignIn(user, isAuto = false) {
         $("loginErrorBox").classList.add("hidden");
-        $("loginPin").value = "";
+        $("loginPinInput").value = "";
         state.currentUser = user;
         state.pendingAlertDismissed = false;
-        $("loginScreen").classList.add("hidden");
+        $("loginOverlay").classList.add("hidden");
         $("portalShell").classList.remove("hidden");
 
         applyRolePermissions();
@@ -1863,8 +2071,8 @@
 
       function handleSignIn(e) {
         if (e) e.preventDefault();
-        const userId = $("loginUser").value;
-        const enteredPin = $("loginPin").value.trim();
+        const userId = $("loginUserSelect").value;
+        const enteredPin = $("loginPinInput").value.trim();
         const errBox = $("loginErrorBox");
 
         if (!userId) {
@@ -1895,6 +2103,7 @@
 
       function handleSignOut() {
         const saved = loadSavedLogin();
+        const lastId = state.currentUser ? state.currentUser.id : saved.lastUserId;
         saved.autoSignIn = false;
         saveSavedLogin(saved);
 
@@ -1902,9 +2111,14 @@
         state.pendingAlertDismissed = false;
         closeModal("pendingAlertModal");
         $("portalShell").classList.add("hidden");
-        $("loginScreen").classList.remove("hidden");
+        $("loginOverlay").classList.remove("hidden");
         $("loginErrorBox").classList.add("hidden");
-        $("loginPin").value = "";
+        if (lastId && saved.savedPins[lastId]) {
+          $("loginUserSelect").value = lastId;
+          $("loginPinInput").value = saved.savedPins[lastId];
+        } else {
+          $("loginPinInput").value = "";
+        }
         renderChatChips();
         updateForgetPinVisibility();
         toast("Signed out.", "info");
@@ -1959,8 +2173,9 @@
         state.draftOps.push({ id: uid("op"), desc, opType: opType || "", smv });
       }
 
-      function renderPlantOpsTable() {
+      function renderBuilderTable() {
         const tbody = $("plantOpsTbody");
+        if (!tbody) return;
         const plant = $("plantSelect").value;
         const defaultType = getSelectedOpType();
         let totalSmv = 0, totalAmount = 0;
@@ -1975,7 +2190,7 @@
           const matchedRate = (plant && (effType || row.desc.trim()))
             ? findMatchingRate(plant, effType, row.desc) : null;
 
-          let amountCell = `<span class="badge badge-missing">Pending rate</span>`;
+          let amountCell = `<span class="badge badge-missing">Pending Rate</span>`;
           if (!row.desc.trim() && !validSmv) {
             amountCell = `<span style="color:var(--text-muted);font-size:0.8rem;">Enter operation</span>`;
           } else if (validSmv && matchedRate !== null) {
@@ -2129,7 +2344,7 @@
         setDraftPhoto("");
         state.draftOps = [];
         addDraftOpRow("", "", "");
-        renderPlantOpsTable();
+        renderBuilderTable();
         if (showMsg) toast("Sheet cleared.", "info", true);
       }
 
@@ -2243,7 +2458,7 @@
             <td class="center">${i + 1}</td>
             <td>${escapeHtml(op.desc)}</td>
             <td class="num">${op.smv.toFixed(4)}</td>
-            <td class="num">${op.amount !== null ? fmtLkr(op.amount) : '<span class="badge badge-missing">Pending rate</span>'}</td>
+            <td class="num">${op.amount !== null ? fmtLkr(op.amount) : '<span class="badge badge-missing">Pending Rate</span>'}</td>
           </tr>
         `).join("");
 
@@ -2270,9 +2485,10 @@
         openModal("sheetPreviewModal");
       }
 
-      function renderPlantSheetsList() {
+      function renderMySheets() {
         if (!state.currentUser) return;
         const container = $("plantSheetsList");
+        if (!container) return;
         const central = isCentral();
         const fPlant = central ? $("filterPlantSelect").value : state.currentUser.plant;
         const fStatus = state.plantStatusFilter;
@@ -2357,29 +2573,27 @@
         openModal("pendingAlertModal");
       }
 
-      function renderCentralUI() {
+      function updatePendingBadge() {
         const pendingCount = state.requests.filter(r => r.status === "Pending Approval" || r.status === "Pending Rate").length;
         const approvedCount = state.requests.filter(r => r.status === "Approved").length;
         const badge = $("pendingTabBadge");
-        badge.textContent = pendingCount;
-        badge.classList.toggle("zero", pendingCount === 0);
-
-        if (!isCentral()) return;
-        $("statPending").textContent = pendingCount;
-        $("statApproved").textContent = approvedCount;
-        $("statRates").textContent = state.rates.length;
-        $("qCountPending").textContent = pendingCount;
-        $("btnLoadSampleRates").classList.toggle("hidden", state.rates.length > 0);
-
-        renderApprovalQueue();
-        renderRatesMatrix();
-        renderMasterRatesTable();
-        renderOpTypeChips();
-        renderTeamPinsTable();
+        if (badge) {
+          badge.textContent = pendingCount;
+          badge.classList.toggle("zero", pendingCount === 0);
+        }
+        if (isCentral()) {
+          $("statPending").textContent = pendingCount;
+          $("statApproved").textContent = approvedCount;
+          $("statRates").textContent = state.rates.length;
+          $("qCountPending").textContent = pendingCount;
+          $("btnLoadSampleRates").classList.toggle("hidden", state.rates.length > 0);
+        }
       }
 
       function renderApprovalQueue() {
+        if (!isCentral()) return;
         const container = $("approvalQueueList");
+        if (!container) return;
         const pFilter = $("queuePlantFilter").value;
         const qf = state.queueFilter;
 
@@ -2480,7 +2694,10 @@
                   ${req.reviewNote ? ` • Note: ${escapeHtml(req.reviewNote)}` : ""}
                 </div>
                 <div class="sheet-actions">
-                  ${req.status === "Approved" ? `<button type="button" class="btn btn-success btn-sm js-dl-xls" data-id="${req.id}">⬇ Excel (.xls)</button>` : ""}
+                  ${req.status === "Approved" ? `
+                    <button type="button" class="btn btn-success btn-sm js-dl-xls" data-id="${req.id}">⬇ Excel (.xls)</button>
+                    <button type="button" class="btn btn-secondary btn-sm js-dl-csv" data-id="${req.id}">⬇ CSV</button>
+                  ` : ""}
                   <button type="button" class="btn btn-danger-outline btn-sm js-delete-req" data-id="${req.id}">🗑 Delete</button>
                 </div>
               </div>
@@ -2490,7 +2707,8 @@
         });
       }
 
-      function renderRatesMatrix() {
+      function renderRateMatrix() {
+        if (!isCentral()) return;
         const tbody = $("ratesMatrixTbody");
         if (!tbody) return;
         tbody.innerHTML = "";
@@ -2512,7 +2730,8 @@
         });
       }
 
-      function renderMasterRatesTable() {
+      function renderSavedRatesList() {
+        if (!isCentral()) return;
         const tbody = $("masterRatesTbody");
         if (!tbody) return;
         const pFilter = $("filterMasterPlant").value;
@@ -2543,7 +2762,8 @@
         `).join("");
       }
 
-      function renderOpTypeChips() {
+      function renderOperationTypeChips() {
+        if (!isCentral()) return;
         const container = $("opTypeChipsContainer");
         if (!container) return;
         container.innerHTML = state.operationTypes.map(t => {
@@ -2557,7 +2777,8 @@
         }).join("");
       }
 
-      function renderTeamPinsTable() {
+      function renderTeamTable() {
+        if (!isCentral()) return;
         const tbody = $("teamPinsTbody");
         if (!tbody) return;
         tbody.innerHTML = state.users.map(u => `
@@ -2578,21 +2799,30 @@
         `).join("");
       }
 
+      /* ======================================================================
+         ISOLATED DEFENSIVE RENDERALL() — ONE ERROR NEVER BREAKS OTHER TABLES
+         ====================================================================== */
+      function safeRun(fn, name) {
+        try { fn(); }
+        catch (err) { console.error("Render error in " + name + ":", err); }
+      }
+
       function renderAll() {
-        try {
-          applyTheme();
-          updateSyncUI();
-          populateLoginUsers();
-          renderOpTypeDropdowns();
-          updateUndoButtons();
-          if (state.currentUser) {
-            applyRolePermissions();
-            renderPlantOpsTable();
-            renderPlantSheetsList();
-            renderCentralUI();
-          }
-        } catch (err) {
-          console.error("renderAll error:", err);
+        safeRun(applyTheme, "applyTheme");
+        safeRun(updateSyncUI, "updateSyncUI");
+        safeRun(populateLoginUsers, "populateLoginUsers");
+        safeRun(renderOperationTypeDropdowns, "renderOperationTypeDropdowns");
+        safeRun(updateUndoButtons, "updateUndoButtons");
+        if (state.currentUser) {
+          safeRun(applyRolePermissions, "applyRolePermissions");
+          safeRun(renderBuilderTable, "renderBuilderTable");
+          safeRun(renderMySheets, "renderMySheets");
+          safeRun(updatePendingBadge, "updatePendingBadge");
+          safeRun(renderApprovalQueue, "renderApprovalQueue");
+          safeRun(renderRateMatrix, "renderRateMatrix");
+          safeRun(renderSavedRatesList, "renderSavedRatesList");
+          safeRun(renderOperationTypeChips, "renderOperationTypeChips");
+          safeRun(renderTeamTable, "renderTeamTable");
         }
       }
 
@@ -2638,12 +2868,10 @@
         const q = String(rawQuery || "").trim();
         const lq = q.toLowerCase();
 
-        // 1. Never reveal PINs
         if (lq.includes("pin") && (lq.includes("what is") || lq.includes("show") || lq.includes("tell me") || lq.includes("forgot") || lq.includes("password"))) {
           return "For security, I cannot display or reveal any user PINs. Please contact Central IE (Shyaman, Ishara, or Malsha) to reset a forgotten PIN.";
         }
 
-        // 2. Built-in SMV x Rate Calculator
         const calcMatch = q.match(/(\d+(?:\.\d+)?)\s*(?:\*|x|×)\s*(\d+(?:\.\d+)?)/i);
         if (calcMatch) {
           const a = parseFloat(calcMatch[1]);
@@ -2652,9 +2880,8 @@
           return `🧮 Calculation:\n${a} × ${b} = LKR ${Number(res).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         }
 
-        // 3. Help topics (available even before login)
         if (lq.includes("excel") || lq.includes("paste")) {
-          return "📋 Excel Bulk Paste Help:\n1. Select your Operation Description & SMV columns in Excel and press Ctrl+C.\n2. Paste into the 'Paste many operations' box in Plant Requests.\n3. Click 'Add pasted rows'. Headers like 'Operation Description' and 'New SMV' are automatically skipped.";
+          return "📋 Excel Bulk Paste Help:\n1. Select your Operation Description & SMV columns in Excel and press Ctrl+C.\n2. Paste into the 'Excel Bulk Paste' box in Plant Requests.\n3. Click 'Add pasted rows'. Headers like 'Operation Description' and 'SMV' are skipped automatically.";
         }
         if (lq.includes("onedrive") || lq.includes("sync") || lq.includes("json")) {
           return "☁️ OneDrive Shared Sync:\n1. Click 'Shared File Sync' in the header (or on the login screen).\n2. Open & link 'dsi-rate-portal-data.json' inside your synced OneDrive folder.\n3. Click '↻ Reload File' anytime to pull the latest updates from other plants.";
@@ -2678,7 +2905,6 @@
           ? state.requests
           : state.requests.filter(r => r.plant === state.currentUser.plant);
 
-        // 4. Master rate lookup (Central IE ONLY)
         if (lq.includes("master rate") || lq.includes("rate for") || lq.includes("lkr/min") || lq.includes("check master")) {
           if (!central) {
             return "🔒 Master LKR/min rates are restricted to Central IE only. Plant IE users can view calculated operation amounts (LKR) on their own rate sheets.";
@@ -2696,7 +2922,6 @@
           return `💰 Saved Master Rates (${state.rates.length} total):\n${summary}${state.rates.length > 8 ? "\n...open Central IE tab to view all." : ""}`;
         }
 
-        // 5. Pending sheets
         if (lq.includes("pending")) {
           const pending = visibleReqs.filter(r => r.status === "Pending Approval" || r.status === "Pending Rate");
           if (pending.length === 0) return `✅ No pending rate sheets${central ? " across any plant" : " for " + state.currentUser.plant}.`;
@@ -2704,7 +2929,6 @@
           return `⏳ Pending Rate Sheets (${pending.length}):\n${lines}`;
         }
 
-        // 6. Approved / Rejected / My sheets
         if (lq.includes("approved") || lq.includes("rejected") || lq.includes("my sheet") || lq.includes("sheets")) {
           let list = visibleReqs;
           let label = central ? "All Plant Rate Sheets" : `${state.currentUser.plant} Rate Sheets`;
@@ -2715,7 +2939,6 @@
           return `📄 ${label} (${list.length}):\n${lines}`;
         }
 
-        // 7. Style code lookup
         const foundStyle = visibleReqs.find(r => lq.includes(norm(r.styleCode)) && norm(r.styleCode).length >= 2);
         if (foundStyle) {
           return `🔎 Style ${foundStyle.styleCode} (${foundStyle.plant} • ${foundStyle.opType}):\nStatus: ${foundStyle.status}\nOperations: ${foundStyle.ops.length}\nTotal Amount: ${fmtLkr(foundStyle.totalAmount)}`;
@@ -2730,23 +2953,23 @@
       function bindEvents() {
         // Login & Sign Out
         $("loginForm").addEventListener("submit", handleSignIn);
-        $("loginUser").addEventListener("change", () => {
-          const uidVal = $("loginUser").value;
+        $("loginUserSelect").addEventListener("change", () => {
+          const uidVal = $("loginUserSelect").value;
           const saved = loadSavedLogin();
           if (uidVal && saved.savedPins[uidVal]) {
-            $("loginPin").value = saved.savedPins[uidVal];
+            $("loginPinInput").value = saved.savedPins[uidVal];
             $("loginRemember").checked = true;
           } else {
-            $("loginPin").value = "";
+            $("loginPinInput").value = "";
           }
         });
         $("btnToggleLoginPin").addEventListener("click", () => {
-          const inp = $("loginPin");
+          const inp = $("loginPinInput");
           inp.type = inp.type === "password" ? "text" : "password";
         });
         $("btnForgetSavedPin").addEventListener("click", () => {
           localStorage.removeItem(SAVED_LOGIN_KEY);
-          $("loginPin").value = "";
+          $("loginPinInput").value = "";
           $("loginRemember").checked = false;
           updateForgetPinVisibility();
           toast("Saved PIN cleared on this PC.", "info");
@@ -2769,7 +2992,7 @@
           applyTheme();
         });
 
-        // Modals, PIN Delete Modal & Lightbox
+        // Modals, PIN Confirm Modal & Lightbox
         document.querySelectorAll("[data-close]").forEach(btn => {
           btn.addEventListener("click", () => closeModal(btn.dataset.close));
         });
@@ -2784,18 +3007,18 @@
           }
         });
         $("btnToggleDeletePin").addEventListener("click", () => {
-          const inp = $("pinDeleteInput");
+          const inp = $("pinConfirmInput");
           inp.type = inp.type === "password" ? "text" : "password";
         });
-        $("pinDeleteForm").addEventListener("submit", (e) => {
+        $("pinConfirmForm").addEventListener("submit", (e) => {
           e.preventDefault();
-          const entered = $("pinDeleteInput").value.trim();
+          const entered = $("pinConfirmInput").value.trim();
           if (!verifyDeletePin(entered)) {
-            $("pinDeleteError").textContent = "Incorrect PIN. Enter your personal PIN or a Central IE PIN.";
-            $("pinDeleteError").classList.remove("hidden");
+            $("pinConfirmError").textContent = "Incorrect PIN. Enter your personal PIN or a Central IE PIN.";
+            $("pinConfirmError").classList.remove("hidden");
             return;
           }
-          closeModal("pinDeleteModal");
+          closeModal("pinConfirmModal");
           if (typeof pinDeleteCallback === "function") {
             const fn = pinDeleteCallback;
             pinDeleteCallback = null;
@@ -2847,12 +3070,12 @@
         });
 
         // Plant Form: Selectors & Custom Operation Type
-        $("plantSelect").addEventListener("change", renderPlantOpsTable);
+        $("plantSelect").addEventListener("change", renderBuilderTable);
         $("opTypeSelect").addEventListener("change", () => {
           const isOther = $("opTypeSelect").value === "Other";
           $("customOpTypeWrap").classList.toggle("hidden", !isOther);
           if (isOther) $("customOpTypeInput").focus();
-          renderPlantOpsTable();
+          renderBuilderTable();
         });
         const commitPlantCustomOpType = () => {
           const added = addOperationType($("customOpTypeInput").value, true);
@@ -2860,11 +3083,10 @@
           $("opTypeSelect").value = added;
           $("customOpTypeInput").value = "";
           $("customOpTypeWrap").classList.add("hidden");
-          renderPlantOpsTable();
-          if (isCentral()) renderCentralUI();
+          renderAll();
         };
         $("btnAddCustomOpType").addEventListener("click", commitPlantCustomOpType);
-        $("customOpTypeInput").addEventListener("input", renderPlantOpsTable);
+        $("customOpTypeInput").addEventListener("input", renderBuilderTable);
         $("customOpTypeInput").addEventListener("keydown", (e) => {
           if (e.key === "Enter") { e.preventDefault(); commitPlantCustomOpType(); }
         });
@@ -2909,17 +3131,17 @@
         });
 
         // Operations Table & Excel Bulk Paste
-        $("btnAddOpRow").addEventListener("click", () => { addDraftOpRow("", "", ""); renderPlantOpsTable(); });
+        $("btnAddOpRow").addEventListener("click", () => { addDraftOpRow("", "", ""); renderBuilderTable(); });
         $("plantOpsTbody").addEventListener("click", (e) => {
           const del = e.target.closest(".op-del");
           if (!del) return;
           const idx = parseInt(del.dataset.idx, 10);
           const rowDesc = state.draftOps[idx] ? (state.draftOps[idx].desc || `Row #${idx + 1}`) : `Row #${idx + 1}`;
           askPinConfirm("Delete Operation Row", `Enter PIN to delete "${rowDesc}" from the builder.`, () => {
-            pushUndoSnapshot(`Delete builder row`);
+            pushUndoSnapshot("Delete builder row");
             state.draftOps.splice(idx, 1);
             if (state.draftOps.length === 0) addDraftOpRow("", "", "");
-            renderPlantOpsTable();
+            renderBuilderTable();
             toast("Operation row removed.", "info", true);
           });
         });
@@ -2941,7 +3163,7 @@
           const amtTd = e.target.closest("tr").children[4];
           if (!row.desc.trim() && !validSmv) amtTd.innerHTML = `<span style="color:var(--text-muted);font-size:0.8rem;">Enter operation</span>`;
           else if (validSmv && matchedRate !== null) amtTd.innerHTML = `<strong>${fmtLkr(smvNum * matchedRate)}</strong>`;
-          else amtTd.innerHTML = `<span class="badge badge-missing">Pending rate</span>`;
+          else amtTd.innerHTML = `<span class="badge badge-missing">Pending Rate</span>`;
 
           let tSmv = 0, tAmt = 0, count = 0;
           state.draftOps.forEach(r => {
@@ -2962,7 +3184,7 @@
           const idx = parseInt(e.target.dataset.idx, 10);
           if (!isNaN(idx) && state.draftOps[idx]) {
             state.draftOps[idx].opType = e.target.value;
-            renderPlantOpsTable();
+            renderBuilderTable();
           }
         });
 
@@ -2973,7 +3195,7 @@
           if (state.draftOps.length === 1 && !state.draftOps[0].desc.trim() && !state.draftOps[0].smv) state.draftOps = [];
           rows.forEach(r => addDraftOpRow(r.desc, r.opType, r.smv));
           $("excelPasteArea").value = "";
-          renderPlantOpsTable();
+          renderBuilderTable();
           toast(`Added ${rows.length} pasted operation(s).`, "success", true);
         });
         $("btnClearPaste").addEventListener("click", () => { $("excelPasteArea").value = ""; });
@@ -2991,10 +3213,10 @@
           if (!tab) return;
           state.plantStatusFilter = tab.dataset.pstatus;
           $("plantStatusTabs").querySelectorAll(".queue-tab").forEach(t => t.classList.toggle("active", t === tab));
-          renderPlantSheetsList();
+          renderMySheets();
         });
-        $("filterPlantSelect").addEventListener("change", renderPlantSheetsList);
-        $("filterStyleSearch").addEventListener("input", renderPlantSheetsList);
+        $("filterPlantSelect").addEventListener("change", renderMySheets);
+        $("filterStyleSearch").addEventListener("input", renderMySheets);
 
         // Central IE: Approval Queue
         $("queuePlantFilter").addEventListener("change", renderApprovalQueue);
@@ -3074,7 +3296,7 @@
           $("rateOpTypeSelect").value = added;
           $("rateCustomOpTypeInput").value = "";
           $("rateCustomOpTypeWrap").classList.add("hidden");
-          renderCentralUI();
+          renderAll();
         };
         $("btnAddRateCustomOpType").addEventListener("click", commitRateCustomOpType);
         $("rateCustomOpTypeInput").addEventListener("keydown", (e) => {
@@ -3084,7 +3306,7 @@
           const added = addOperationType($("newOpTypeQuickInput").value, true);
           if (!added) return toast("Enter a valid operation type name.", "warning");
           $("newOpTypeQuickInput").value = "";
-          renderCentralUI();
+          renderAll();
         });
         $("newOpTypeQuickInput").addEventListener("keydown", (e) => {
           if (e.key === "Enter") { e.preventDefault(); $("btnQuickAddOpType").click(); }
@@ -3173,8 +3395,8 @@
           renderAll();
           toast("Sample master rates loaded.", "success", true);
         });
-        $("filterMasterPlant").addEventListener("change", renderMasterRatesTable);
-        $("filterMasterSearch").addEventListener("input", renderMasterRatesTable);
+        $("filterMasterPlant").addEventListener("change", renderSavedRatesList);
+        $("filterMasterSearch").addEventListener("input", renderSavedRatesList);
         $("masterRatesTbody").addEventListener("click", (e) => {
           const editBtn = e.target.closest(".js-edit-rate");
           if (editBtn) {
@@ -3307,7 +3529,7 @@
           reader.onload = (ev) => {
             try {
               pushUndoSnapshot("Import JSON backup");
-              applyLoadedData(JSON.parse(ev.target.result));
+              normalizeState(JSON.parse(ev.target.result));
               saveState(true);
               renderAll();
               closeModal("syncModal");
