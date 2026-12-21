@@ -1476,7 +1476,8 @@
         draftOps: [],
         undoStack: [],
         fileHandle: null,
-        chatInitialized: false
+        chatInitialized: false,
+        pendingAlertDismissed: false
       };
 
       let pinDeleteCallback = null;
@@ -1520,7 +1521,11 @@
       }
 
       function openModal(id) { const el = $(id); if (el) el.classList.add("open"); }
-      function closeModal(id) { const el = $(id); if (el) el.classList.remove("open"); }
+      function closeModal(id) {
+        const el = $(id);
+        if (el) el.classList.remove("open");
+        if (id === "pendingAlertModal") state.pendingAlertDismissed = true;
+      }
 
       function isCentral() {
         return !!(state.currentUser && String(state.currentUser.role).toLowerCase() === "central");
@@ -1843,6 +1848,7 @@
         $("loginErrorBox").classList.add("hidden");
         $("loginPin").value = "";
         state.currentUser = user;
+        state.pendingAlertDismissed = false;
         $("loginScreen").classList.add("hidden");
         $("portalShell").classList.remove("hidden");
 
@@ -1893,6 +1899,8 @@
         saveSavedLogin(saved);
 
         state.currentUser = null;
+        state.pendingAlertDismissed = false;
+        closeModal("pendingAlertModal");
         $("portalShell").classList.add("hidden");
         $("loginScreen").classList.remove("hidden");
         $("loginErrorBox").classList.add("hidden");
@@ -1928,162 +1936,9 @@
         if (tabName === "central" && !isCentral()) tabName = "plant";
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
         document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
-        if (tabName === "central" && isCentral()) showPendingAlertIfAny();
-      }
-
-      /* ======================================================================
-         OPERATION TYPES & 4-LEVEL RATE LOOKUP ENGINE
-         ====================================================================== */
-      function addOperationType(typeName, showMsg = false) {
-        const clean = String(typeName || "").trim();
-        if (!clean || norm(clean) === "other") return "";
-        const existing = state.operationTypes.find(t => norm(t) === norm(clean));
-        if (existing) return existing;
-        state.operationTypes.push(clean);
-        saveState(true);
-        renderOpTypeDropdowns();
-        if (showMsg) toast(`Added "${clean}" to Operation Types.`, "success");
-        return clean;
-      }
-
-      function renderOpTypeDropdowns() {
-        const buildOptions = (placeholder) => {
-          let html = `<option value="">${placeholder}</option>`;
-          state.operationTypes.forEach(t => {
-            html += `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`;
-          });
-          html += `<option value="Other">Other</option>`;
-          return html;
-        };
-
-        const pSel = $("opTypeSelect");
-        const prevP = pSel.value;
-        pSel.innerHTML = buildOptions("Select operation type");
-        if (prevP && (prevP === "Other" || state.operationTypes.includes(prevP))) pSel.value = prevP;
-
-        const rSel = $("rateOpTypeSelect");
-        const prevR = rSel.value;
-        rSel.innerHTML = buildOptions("Select operation type");
-        if (prevR && (prevR === "Other" || state.operationTypes.includes(prevR))) rSel.value = prevR;
-      }
-
-      function findMatchingRate(plant, opType, opName) {
-        const p = norm(plant);
-        const t = norm(opType);
-        const o = norm(opName);
-        if (!t && !o) return null;
-
-        let m = state.rates.find(r => norm(r.plant) === p && norm(r.opType) === t && norm(r.opName) === o && o !== "");
-        if (m) return Number(m.ratePerMin);
-        m = state.rates.find(r => norm(r.plant) === p && norm(r.opType) === t && !norm(r.opName));
-        if (m) return Number(m.ratePerMin);
-        m = state.rates.find(r => norm(r.plant) === "all plants" && norm(r.opType) === t && norm(r.opName) === o && o !== "");
-        if (m) return Number(m.ratePerMin);
-        m = state.rates.find(r => norm(r.plant) === "all plants" && norm(r.opType) === t && !norm(r.opName));
-        if (m) return Number(m.ratePerMin);
-
-        return null;
-      }
-
-      function saveMasterRate(plant, opType, opName, rateVal, editingId = "") {
-        const cleanType = addOperationType(opType, false);
-        const cleanName = String(opName || "").trim();
-        const num = parseFloat(rateVal);
-        if (!plant) return toast("Select a Plant.", "error");
-        if (!cleanType) return toast("Select or enter an Operation Type.", "error");
-        if (isNaN(num) || num <= 0) return toast("Enter a valid Rate per minute (LKR) > 0.", "error");
-
-        pushUndoSnapshot(`Save rate (${plant} - ${cleanType})`);
-        if (editingId) {
-          const idx = state.rates.findIndex(r => r.id === editingId);
-          if (idx !== -1) {
-            state.rates[idx] = { ...state.rates[idx], plant, opType: cleanType, opName: cleanName, ratePerMin: +num.toFixed(2), updatedAt: new Date().toISOString() };
-          }
-        } else {
-          const existing = state.rates.find(r => norm(r.plant) === norm(plant) && norm(r.opType) === norm(cleanType) && norm(r.opName) === norm(cleanName));
-          if (existing) {
-            existing.ratePerMin = +num.toFixed(2);
-            existing.updatedAt = new Date().toISOString();
-          } else {
-            state.rates.push({
-              id: uid("rate"),
-              plant,
-              opType: cleanType,
-              opName: cleanName,
-              ratePerMin: +num.toFixed(2),
-              updatedAt: new Date().toISOString()
-            });
-          }
-        }
-
-        recalcPendingRequestsFromMaster();
-        saveState(true);
-        renderAll();
-        toast(`Saved rate: ${plant} • ${cleanType}${cleanName ? " (" + cleanName + ")" : ""} = LKR ${num.toFixed(2)}/min`, "success", true);
-      }
-
-      function recalcPendingRequestsFromMaster() {
-        state.requests.forEach(req => {
-          if (req.status === "Approved" || req.status === "Rejected") return;
-          let missingAny = false;
-          req.ops.forEach(op => {
-            if (op.ratePerMin === null || op.ratePerMin === undefined) {
-              const matched = findMatchingRate(req.plant, op.opType || req.opType, op.desc);
-              if (matched !== null) {
-                op.ratePerMin = matched;
-                op.amount = +(op.smv * matched).toFixed(2);
-              } else {
-                missingAny = true;
-              }
-            }
-          });
-          req.totalAmount = +req.ops.reduce((s, o) => s + (o.amount || 0), 0).toFixed(2);
-          req.status = missingAny ? "Pending Rate" : "Pending Approval";
-        });
-      }
-
-      /* ======================================================================
-         IMAGE COMPRESSION (MAX 700PX JPEG)
-         ====================================================================== */
-      function compressImageFile(file) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onerror = () => reject(new Error("Could not read image"));
-          reader.onload = (e) => {
-            const img = new Image();
-            img.onerror = () => reject(new Error("Invalid image file"));
-            img.onload = () => {
-              const maxDim = 700;
-              let w = img.width, h = img.height;
-              if (w > maxDim || h > maxDim) {
-                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-                else { w = Math.round((w * maxDim) / h); h = maxDim; }
-              }
-              const canvas = document.createElement("canvas");
-              canvas.width = w; canvas.height = h;
-              const ctx = canvas.getContext("2d");
-              ctx.fillStyle = "#FFFFFF";
-              ctx.fillRect(0, 0, w, h);
-              ctx.drawImage(img, 0, 0, w, h);
-              resolve(canvas.toDataURL("image/jpeg", 0.75));
-            };
-            img.src = e.target.result;
-          };
-          reader.readAsDataURL(file);
-        });
-      }
-
-      function setDraftPhoto(dataUrl) {
-        state.draftPhoto = dataUrl || "";
-        if (state.draftPhoto) {
-          $("photoPreviewImg").src = state.draftPhoto;
-          $("photoPreviewWrap").classList.remove("hidden");
-          $("btnRemovePhoto").classList.remove("hidden");
-        } else {
-          $("photoPreviewImg").src = "";
-          $("photoPreviewWrap").classList.add("hidden");
-          $("btnRemovePhoto").classList.add("hidden");
-          $("photoFileInput").value = "";
+        if (tabName === "central") {
+          state.pendingAlertDismissed = true;
+          closeModal("pendingAlertModal");
         }
       }
 
@@ -2487,6 +2342,9 @@
          TAB 2: CENTRAL IE (APPROVALS, MATRIX, MASTER RATES, OP TYPES, TEAM PINs)
          ====================================================================== */
       function showPendingAlertIfAny() {
+        if (state.pendingAlertDismissed) return;
+        const centralPanel = $("tab-central");
+        if (centralPanel && centralPanel.classList.contains("active")) return;
         const pending = state.requests.filter(r => r.status === "Pending Approval" || r.status === "Pending Rate");
         if (pending.length === 0) return;
         $("alertPendingCount").textContent = pending.length;
@@ -2915,6 +2773,16 @@
         document.querySelectorAll("[data-close]").forEach(btn => {
           btn.addEventListener("click", () => closeModal(btn.dataset.close));
         });
+        document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+          backdrop.addEventListener("click", (e) => {
+            if (e.target === backdrop) closeModal(backdrop.id);
+          });
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            document.querySelectorAll(".modal-backdrop.open").forEach(m => closeModal(m.id));
+          }
+        });
         $("btnToggleDeletePin").addEventListener("click", () => {
           const inp = $("pinDeleteInput");
           inp.type = inp.type === "password" ? "text" : "password";
@@ -2971,8 +2839,11 @@
         });
         $("lightboxModal").addEventListener("click", () => closeModal("lightboxModal"));
         $("btnGoToCentralFromAlert").addEventListener("click", () => {
+          state.pendingAlertDismissed = true;
           closeModal("pendingAlertModal");
           switchTab("central");
+          const queueEl = $("approvalQueueList");
+          if (queueEl) queueEl.scrollIntoView({ behavior: "smooth", block: "start" });
         });
 
         // Plant Form: Selectors & Custom Operation Type
