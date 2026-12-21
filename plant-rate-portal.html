@@ -3579,6 +3579,150 @@
         console.error("Portal init error:", err);
       }
     })();
-  </script>
+  <!-- 1-CLICK ONEDRIVE RECONNECT PATCH -->
+<script>
+(function () {
+  if (!('showOpenFilePicker' in window) || !('indexedDB' in window)) return;
+
+  const DB_NAME = 'dsi_portal_file_handle_db';
+  const STORE_NAME = 'handles';
+  const KEY = 'onedrive_json';
+
+  const origOpenPicker = window.showOpenFilePicker.bind(window);
+  const origSavePicker = window.showSaveFilePicker ? window.showSaveFilePicker.bind(window) : null;
+
+  let savedHandle = null;
+  let pendingReconnectHandle = null;
+  let barEl = null;
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(STORE_NAME)) {
+          req.result.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveHandle(handle) {
+    try {
+      const db = await openDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(handle, KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      savedHandle = handle;
+      hideBar();
+    } catch (e) { console.warn('Could not save file handle:', e); }
+  }
+
+  async function loadHandle() {
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch { return null; }
+  }
+
+  async function clearHandle() {
+    try {
+      const db = await openDB();
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(KEY);
+    } catch {}
+    savedHandle = null;
+    hideBar();
+  }
+
+  function hideBar() {
+    if (barEl) barEl.style.display = 'none';
+  }
+
+  function showBar(fileName) {
+    if (!barEl) {
+      barEl = document.createElement('div');
+      barEl.id = 'dsiOneClickReconnectBar';
+      barEl.style.cssText = 'position:fixed;bottom:24px;left:24px;z-index:9999;display:flex;align-items:center;gap:8px;background:#0f1c3f;color:#fff;border:1px solid #3b82f6;border-radius:999px;padding:8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-family:system-ui,sans-serif;font-size:13px;';
+      barEl.innerHTML =
+        '<button type="button" id="dsiReconnectBtn" style="background:#e11d48;color:#fff;border:none;border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;">⚡ Reconnect OneDrive</button>' +
+        '<span id="dsiReconnectName" style="opacity:.85;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>' +
+        '<button type="button" id="dsiReconnectClose" title="Dismiss" style="background:transparent;color:#94a3b8;border:none;font-size:16px;cursor:pointer;padding:0 4px;">×</button>';
+      document.body.appendChild(barEl);
+
+      barEl.querySelector('#dsiReconnectClose').addEventListener('click', hideBar);
+      barEl.querySelector('#dsiReconnectBtn').addEventListener('click', async () => {
+        if (!savedHandle) return;
+        const btn = barEl.querySelector('#dsiReconnectBtn');
+        btn.disabled = true;
+        btn.textContent = 'Connecting...';
+        try {
+          const perm = await savedHandle.requestPermission({ mode: 'readwrite' });
+          if (perm !== 'granted') {
+            btn.disabled = false;
+            btn.textContent = '⚡ Reconnect OneDrive';
+            return;
+          }
+          const openBtn = Array.from(document.querySelectorAll('button')).find(b =>
+            /open\s*&\s*link\s*existing\s*json/i.test(b.textContent || '')
+          );
+          if (!openBtn) throw new Error('Sync button not found');
+          pendingReconnectHandle = savedHandle;
+          setTimeout(() => { pendingReconnectHandle = null; }, 3000);
+          openBtn.click();
+          hideBar();
+        } catch (err) {
+          console.warn('1-Click reconnect failed:', err);
+          await clearHandle();
+          alert('Saved file link expired or moved. Click "Shared File Sync" to pick the file again.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '⚡ Reconnect OneDrive';
+        }
+      });
+    }
+    barEl.querySelector('#dsiReconnectName').textContent = fileName || 'dsi-rate-portal-data.json';
+    barEl.style.display = 'flex';
+  }
+
+  window.showOpenFilePicker = async function (...args) {
+    if (pendingReconnectHandle) {
+      const h = pendingReconnectHandle;
+      pendingReconnectHandle = null;
+      return [h];
+    }
+    const handles = await origOpenPicker(...args);
+    if (handles && handles[0]) saveHandle(handles[0]);
+    return handles;
+  };
+
+  if (origSavePicker) {
+    window.showSaveFilePicker = async function (...args) {
+      const handle = await origSavePicker(...args);
+      if (handle) saveHandle(handle);
+      return handle;
+    };
+  }
+
+  async function init() {
+    savedHandle = await loadHandle();
+    if (savedHandle) showBar(savedHandle.name);
+  }
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
 </body>
 </html>
