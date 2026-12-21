@@ -4043,5 +4043,1030 @@
     }
   })();
   </script>
+  <!-- HISTORY ARCHIVE & RATE-LOCK PATCH -->
+  <script>
+  (function () {
+    const prevSetItem = Storage.prototype.setItem;
+    let allowCentralRevision = false;
+    let cachedActiveUser = null;
+    let historyBtnEl = null;
+    let historyModalEl = null;
+
+    /* ---------- Helpers ---------- */
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function normPlant(p) {
+      return String(p || '').trim().toUpperCase();
+    }
+
+    function isCentralUser(u) {
+      if (!u) return false;
+      const role = String(u.role || '').toLowerCase();
+      const plant = normPlant(u.plant);
+      return role === 'central' || role === 'admin' || plant === 'ALL' || plant === 'CENTRAL';
+    }
+
+    function isPortalState(key, val) {
+      if (!key || !val || key === 'dsi_portal_saved_login_v1' || val[0] !== '{') return false;
+      try {
+        const o = JSON.parse(val);
+        return o && typeof o === 'object' && Array.isArray(o.requests) &&
+          (Array.isArray(o.users) || Array.isArray(o.masterRates) || Array.isArray(o.rates) || Array.isArray(o.operationTypes));
+      } catch { return false; }
+    }
+
+    function loadPortalState() {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const v = localStorage.getItem(k);
+        if (isPortalState(k, v)) {
+          try { return { key: k, data: JSON.parse(v) }; } catch {}
+        }
+      }
+      return null;
+    }
+
+    function getMasterRateFor(stateObj, plant, opType) {
+      const pKey = normPlant(plant);
+      const tKey = String(opType || '').trim().toLowerCase();
+      const sources = [stateObj.masterRates, stateObj.rates].filter(Boolean);
+
+      for (const src of sources) {
+        // Case 1: Array of rate objects
+        if (Array.isArray(src)) {
+          const exact = src.find((r) => {
+            const rp = normPlant(r.plant || r.plantCode || r.factory || 'ALL');
+            const rt = String(r.operationType || r.opType || r.type || r.name || '').trim().toLowerCase();
+            return (rp === pKey || rp === 'ALL' || rp === '') && rt === tKey;
+          });
+          if (exact) {
+            const val = parseFloat(exact.rate ?? exact.ratePerMin ?? exact.cpm ?? exact.value ?? exact.amount);
+            if (Number.isFinite(val)) return val;
+          }
+          const byType = src.find((r) => {
+            const rt = String(r.operationType || r.opType || r.type || r.name || '').trim().toLowerCase();
+            return rt === tKey;
+          });
+          if (byType) {
+            const val = parseFloat(byType.rate ?? byType.ratePerMin ?? byType.cpm ?? byType.value ?? byType.amount);
+            if (Number.isFinite(val)) return val;
+          }
+        }
+        // Case 2: Nested object { KP: { Sewing: 3.25 } } or flat { Sewing: 3.25 }
+        if (src && typeof src === 'object' && !Array.isArray(src)) {
+          const plantBucket = src[plant] || src[pKey];
+          if (plantBucket && typeof plantBucket === 'object') {
+            for (const [k, v] of Object.entries(plantBucket)) {
+              if (k.trim().toLowerCase() === tKey) {
+                const val = parseFloat(typeof v === 'object' ? (v.rate ?? v.cpm ?? v.value) : v);
+                if (Number.isFinite(val)) return val;
+              }
+            }
+          }
+          for (const [k, v] of Object.entries(src)) {
+            if (k.trim().toLowerCase() === tKey) {
+              const val = parseFloat(typeof v === 'object' ? (v.rate ?? v.cpm ?? v.value) : v);
+              if (Number.isFinite(val)) return val;
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    function extractRequestMeta(req, stateObj) {
+      const id = String(req.id || req.reqId || req.requestId || (
+        (req.plant || 'PL') + '_' + (req.itemNo || req.itemNumber || req.articleNo || req.styleNo || 'ITEM') + '_' + (req.createdAt || req.date || '')
+      ));
+      const itemNo = String(
+        req.itemNo ?? req.itemNumber ?? req.itemCode ?? req.articleNo ?? req.article ?? req.styleNo ?? req.style ?? req.code ?? req.refNo ?? req.title ?? '—'
+      ).trim();
+      const plant = normPlant(req.plant || req.plantCode || req.factory || req.unit || '');
+      const status = String(req.status || req.approvalStatus || 'Pending').trim();
+      const submittedBy = String(req.submittedBy || req.createdBy || req.requester || req.userName || req.ieOfficer || req.officer || '—').trim();
+      const approvedBy = String(req.approvedBy || req.reviewer || '').trim();
+      const dateRaw = req.approvedAt || req.submittedAt || req.createdAt || req.date || req.updatedAt || new Date().toISOString();
+      const notes = String(req.remarks || req.notes || req.contractor || req.season || '').trim();
+
+      const rawOps = Array.isArray(req.operations) ? req.operations
+        : Array.isArray(req.ops) ? req.ops
+        : Array.isArray(req.rows) ? req.rows
+        : Array.isArray(req.items) ? req.items : [];
+
+      const operations = rawOps.map((op) => {
+        const desc = String(op.description ?? op.desc ?? op.operation ?? op.name ?? op.opName ?? '').trim();
+        const opType = String(op.operationType ?? op.opType ?? op.type ?? op.category ?? 'General').trim();
+        const smv = parseFloat(op.smv ?? op.smvMin ?? op.minutes ?? 0) || 0;
+
+        let rate = parseFloat(op.lockedRate ?? op.rate ?? op.ratePerMin ?? op.cpm ?? op.unitRate ?? op.appliedRate);
+        let amount = parseFloat(op.lockedAmount ?? op.amount ?? op.amountLkr ?? op.cost ?? op.lkr);
+
+        if (!Number.isFinite(rate)) {
+          if (Number.isFinite(amount) && smv > 0) {
+            rate = amount / smv;
+          } else {
+            const mr = getMasterRateFor(stateObj, plant, opType);
+            rate = Number.isFinite(mr) ? mr : 0;
+          }
+        }
+        if (!Number.isFinite(amount)) {
+          amount = smv * rate;
+        }
+        return {
+          desc,
+          opType,
+          smv: Number(smv.toFixed(4)),
+          lockedRate: Number(rate.toFixed(4)),
+          lockedAmount: Number(amount.toFixed(2))
+        };
+      });
+
+      const totalSmv = Number(operations.reduce((s, o) => s + o.smv, 0).toFixed(4));
+      const totalAmount = Number(operations.reduce((s, o) => s + o.lockedAmount, 0).toFixed(2));
+
+      return {
+        id, itemNo, plant, status, submittedBy, approvedBy,
+        date: dateRaw, notes, operations, totalSmv, totalAmount
+      };
+    }
+
+    function formatDate(d) {
+      if (!d) return '—';
+      const dt = new Date(d);
+      if (Number.isNaN(dt.getTime())) return String(d);
+      return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    /* ---------- Active User Detection ---------- */
+    function detectActiveUser(stateObj) {
+      const users = (stateObj && Array.isArray(stateObj.users)) ? stateObj.users : [];
+      if (users.length === 0) return cachedActiveUser;
+
+      // 1. Check saved login keys in localStorage / sessionStorage
+      const tryMatch = (raw) => {
+        if (!raw) return null;
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            const byId = users.find((u) => u.id && (u.id === parsed.id || u.id === parsed.userId));
+            if (byId) return byId;
+            const byName = users.find((u) => u.name && parsed.name && u.name.toLowerCase() === String(parsed.name).toLowerCase());
+            if (byName) return byName;
+          }
+        } catch {
+          const byId = users.find((u) => u.id === raw || u.name === raw);
+          if (byId) return byId;
+        }
+        return null;
+      };
+
+      // Check visible header text first (handles switched accounts / incognito sessions accurately)
+      const header = document.querySelector('header, .topbar, .navbar, .app-header');
+      if (header) {
+        const hText = header.textContent || '';
+        // Sort longest names first to avoid partial matches
+        const sorted = [...users].sort((a, b) => (b.name || '').length - (a.name || '').length);
+        for (const u of sorted) {
+          if (u.name && hText.includes(u.name)) {
+            cachedActiveUser = u;
+            return u;
+          }
+        }
+      }
+
+      const saved = tryMatch(localStorage.getItem('dsi_portal_saved_login_v1'))
+        || tryMatch(sessionStorage.getItem('dsi_portal_saved_login_v1'));
+      if (saved) {
+        cachedActiveUser = saved;
+        return saved;
+      }
+
+      return cachedActiveUser;
+    }
+
+    /* ---------- Immutable History Sync & Rate Lock ---------- */
+    function syncHistoryArchive(stateObj) {
+      if (!stateObj || !Array.isArray(stateObj.requests)) return stateObj;
+      if (!Array.isArray(stateObj.historyArchive)) stateObj.historyArchive = [];
+
+      const archiveMap = new Map();
+      stateObj.historyArchive.forEach((h) => archiveMap.set(h.id, h));
+
+      for (const req of stateObj.requests) {
+        const snap = extractRequestMeta(req, stateObj);
+        const existing = archiveMap.get(snap.id);
+
+        if (!existing) {
+          // Create brand new locked history record
+          const isApproved = /approved/i.test(snap.status);
+          const entry = {
+            ...snap,
+            rateLocked: isApproved || snap.operations.length > 0,
+            lockedAt: new Date().toISOString(),
+            auditLog: []
+          };
+          stateObj.historyArchive.push(entry);
+          archiveMap.set(entry.id, entry);
+        } else {
+          // Already exists in history archive!
+          const wasApprovedOrLocked = existing.rateLocked || /approved/i.test(existing.status);
+          const nowApproved = /approved/i.test(snap.status);
+
+          if (!wasApprovedOrLocked) {
+            // Still pending/draft before approval: allow normal updates and lock once approved
+            Object.assign(existing, snap);
+            if (nowApproved) {
+              existing.rateLocked = true;
+              existing.lockedAt = new Date().toISOString();
+            }
+          } else {
+            // LOCKED RECORD: Never allow master-rate changes or edits to alter locked rates/amounts
+            // unless explicitly approved via Central IE PIN
+            if (!allowCentralRevision) {
+              // Keep frozen operations, lockedRate, lockedAmount, totalSmv, totalAmount intact!
+              // Only update status if it transitioned to Approved
+              if (!/approved/i.test(existing.status) && nowApproved) {
+                existing.status = snap.status;
+                existing.approvedBy = snap.approvedBy || existing.approvedBy;
+                existing.lockedAt = new Date().toISOString();
+              }
+              // Also protect the live request object's operation amounts from drifting on save
+              const rawOps = req.operations || req.ops || req.rows || req.items;
+              if (Array.isArray(rawOps) && rawOps.length === existing.operations.length) {
+                rawOps.forEach((op, idx) => {
+                  const frozen = existing.operations[idx];
+                  if (frozen) {
+                    op.lockedRate = frozen.lockedRate;
+                    op.lockedAmount = frozen.lockedAmount;
+                    if ('rate' in op) op.rate = frozen.lockedRate;
+                    if ('amount' in op) op.amount = frozen.lockedAmount;
+                  }
+                });
+              }
+            }
+          }
+        }
+      }
+      return stateObj;
+    }
+
+    // Intercept localStorage.setItem BEFORE Firebase patch so every save preserves locked history
+    Storage.prototype.setItem = function (key, value) {
+      if (this === window.localStorage && isPortalState(key, String(value))) {
+        try {
+          const obj = JSON.parse(String(value));
+          syncHistoryArchive(obj);
+          return prevSetItem.call(this, key, JSON.stringify(obj));
+        } catch (err) {
+          console.warn('History lock sync error:', err);
+        }
+      }
+      return prevSetItem.apply(this, arguments);
+    };
+
+    /* ---------- Styles ---------- */
+    function injectStyles() {
+      if (document.getElementById('dsiHistoryStyles')) return;
+      const st = document.createElement('style');
+      st.id = 'dsiHistoryStyles';
+      st.textContent = `
+        #dsiHistoryFab {
+          position: fixed;
+          bottom: 24px;
+          left: 200px;
+          z-index: 9998;
+          display: none;
+          align-items: center;
+          gap: 8px;
+          border-radius: 999px;
+          padding: 8px 16px;
+          font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          border: 1px solid #3b82f6;
+          background: #1e3a8a;
+          color: #eff6ff;
+          box-shadow: 0 8px 24px rgba(0,0,0,.45);
+          transition: transform .15s, background .15s;
+        }
+        #dsiHistoryFab:hover { background: #1d4ed8; transform: translateY(-1px); }
+
+        #dsiHistoryOverlay {
+          position: fixed;
+          inset: 0;
+          z-index: 10050;
+          background: rgba(2, 6, 23, 0.82);
+          backdrop-filter: blur(4px);
+          display: none;
+          align-items: center;
+          justify-content: center;
+          padding: 18px;
+          font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+        }
+        #dsiHistoryOverlay.open { display: flex; }
+
+        .dh-modal {
+          width: min(1240px, 98vw);
+          height: min(88vh, 860px);
+          background: #0b1220;
+          border: 1px solid #334155;
+          border-radius: 14px;
+          color: #e2e8f0;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          box-shadow: 0 24px 60px rgba(0,0,0,.65);
+        }
+        .dh-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          padding: 14px 20px;
+          background: #11192b;
+          border-bottom: 1px solid #1e293b;
+        }
+        .dh-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .dh-title { font-size: 16px; font-weight: 700; color: #f8fafc; margin: 0; }
+        .dh-role-badge {
+          font-size: 11px;
+          font-weight: 700;
+          padding: 3px 10px;
+          border-radius: 999px;
+          border: 1px solid #334155;
+          background: #1e293b;
+          color: #93c5fd;
+        }
+        .dh-role-badge.plant { background: #1e293b; border-color: #f59e0b; color: #fcd34d; }
+        .dh-role-badge.central { background: #064e3b; border-color: #10b981; color: #a7f3d0; }
+
+        .dh-close {
+          background: #1e293b;
+          border: 1px solid #334155;
+          color: #cbd5e1;
+          border-radius: 8px;
+          padding: 6px 12px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .dh-close:hover { background: #334155; color: #fff; }
+
+        .dh-toolbar {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          padding: 12px 20px;
+          background: #0f172a;
+          border-bottom: 1px solid #1e293b;
+          align-items: center;
+        }
+        .dh-search {
+          flex: 1 1 260px;
+          background: #0b1220;
+          border: 1px solid #334155;
+          border-radius: 8px;
+          padding: 8px 12px;
+          color: #f8fafc;
+          font-size: 13px;
+          outline: none;
+        }
+        .dh-search:focus, .dh-select:focus { border-color: #3b82f6; }
+        .dh-select {
+          background: #0b1220;
+          border: 1px solid #334155;
+          border-radius: 8px;
+          padding: 8px 10px;
+          color: #e2e8f0;
+          font-size: 13px;
+          outline: none;
+        }
+        .dh-tabs { display: flex; background: #0b1220; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+        .dh-tab {
+          background: transparent;
+          border: none;
+          color: #94a3b8;
+          padding: 8px 12px;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .dh-tab.active { background: #1d4ed8; color: #fff; }
+        .dh-btn {
+          background: #1e293b;
+          border: 1px solid #334155;
+          color: #e2e8f0;
+          border-radius: 8px;
+          padding: 8px 12px;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .dh-btn:hover { background: #334155; }
+        .dh-btn.primary { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+        .dh-btn.primary:hover { background: #2563eb; }
+        .dh-btn.warn { background: #78350f; border-color: #f59e0b; color: #fef3c7; }
+        .dh-btn.warn:hover { background: #92400e; }
+
+        .dh-stats {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          padding: 8px 20px;
+          background: #0b1220;
+          border-bottom: 1px solid #1e293b;
+          font-size: 12px;
+          color: #94a3b8;
+        }
+        .dh-stats strong { color: #f8fafc; }
+
+        .dh-body {
+          flex: 1;
+          overflow-y: auto;
+          padding: 16px 20px;
+        }
+        .dh-empty {
+          text-align: center;
+          padding: 48px 20px;
+          color: #64748b;
+          font-size: 14px;
+        }
+
+        .dh-card {
+          background: #11192b;
+          border: 1px solid #1e293b;
+          border-radius: 10px;
+          margin-bottom: 12px;
+          overflow: hidden;
+        }
+        .dh-card-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          padding: 12px 14px;
+          background: #151f33;
+          border-bottom: 1px solid #1e293b;
+        }
+        .dh-card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .dh-pill {
+          font-size: 11px;
+          font-weight: 700;
+          padding: 2px 8px;
+          border-radius: 6px;
+          background: #1e293b;
+          color: #cbd5e1;
+          border: 1px solid #334155;
+        }
+        .dh-pill.lock { background: #064e3b; border-color: #10b981; color: #a7f3d0; }
+        .dh-pill.item { background: #1e3a8a; border-color: #3b82f6; color: #dbeafe; font-size: 12px; }
+        .dh-pill.plant { background: #312e81; border-color: #6366f1; color: #e0e7ff; }
+
+        .dh-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 12.5px;
+        }
+        .dh-table th {
+          background: #0f172a;
+          color: #94a3b8;
+          text-align: left;
+          padding: 8px 10px;
+          font-size: 11px;
+          text-transform: uppercase;
+          border-bottom: 1px solid #334155;
+          border-right: 1px solid #1e293b;
+        }
+        .dh-table td {
+          padding: 7px 10px;
+          border-bottom: 1px solid #1e293b;
+          border-right: 1px solid #1e293b;
+          color: #e2e8f0;
+        }
+        .dh-table th.num, .dh-table td.num { text-align: right; font-family: ui-monospace, Consolas, monospace; }
+        .dh-table tr:hover td { background: rgba(59, 130, 246, 0.06); }
+
+        .dh-audit {
+          padding: 8px 14px;
+          background: #0c1424;
+          border-top: 1px solid #1e293b;
+          font-size: 11.5px;
+          color: #94a3b8;
+        }
+        .dh-audit-row { margin-top: 4px; color: #cbd5e1; }
+
+        /* Central Approval PIN Sub-Modal */
+        #dsiReviseOverlay {
+          position: fixed;
+          inset: 0;
+          z-index: 10080;
+          background: rgba(2, 6, 23, 0.85);
+          display: none;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+          font-family: system-ui, sans-serif;
+        }
+        #dsiReviseOverlay.open { display: flex; }
+        .dh-pin-box {
+          width: min(460px, 95vw);
+          background: #0f172a;
+          border: 1px solid #f59e0b;
+          border-radius: 12px;
+          padding: 20px;
+          color: #f1f5f9;
+          box-shadow: 0 20px 50px rgba(0,0,0,.7);
+        }
+        .dh-pin-box h3 { margin: 0 0 8px; font-size: 16px; color: #fcd34d; }
+        .dh-pin-box p { margin: 0 0 12px; font-size: 13px; color: #cbd5e1; line-height: 1.45; }
+        .dh-field { margin-bottom: 12px; }
+        .dh-field label { display: block; font-size: 12px; font-weight: 600; color: #94a3b8; margin-bottom: 4px; }
+        .dh-field input {
+          width: 100%;
+          box-sizing: border-box;
+          background: #0b1220;
+          border: 1px solid #334155;
+          border-radius: 8px;
+          padding: 9px 10px;
+          color: #f8fafc;
+          font-size: 13px;
+        }
+        .dh-preview {
+          background: #0b1220;
+          border: 1px solid #1e293b;
+          border-radius: 8px;
+          padding: 10px 12px;
+          font-size: 12.5px;
+          margin-bottom: 12px;
+        }
+        .dh-err { color: #f87171; font-size: 12px; margin-bottom: 10px; min-height: 16px; }
+        .dh-actions { display: flex; justify-content: flex-end; gap: 8px; }
+      `;
+      document.head.appendChild(st);
+    }
+
+    /* ---------- UI Construction ---------- */
+    let currentView = 'sheets'; // 'sheets' | 'ops'
+    let pendingReviseId = null;
+
+    function buildUI() {
+      injectStyles();
+
+      if (!historyBtnEl) {
+        historyBtnEl = document.createElement('button');
+        historyBtnEl.id = 'dsiHistoryFab';
+        historyBtnEl.type = 'button';
+        historyBtnEl.textContent = '📜 History & Archive';
+        historyBtnEl.addEventListener('click', openHistoryModal);
+        document.body.appendChild(historyBtnEl);
+      }
+
+      if (!historyModalEl) {
+        historyModalEl = document.createElement('div');
+        historyModalEl.id = 'dsiHistoryOverlay';
+        historyModalEl.innerHTML = `
+          <div class="dh-modal">
+            <div class="dh-head">
+              <div class="dh-title-wrap">
+                <h2 class="dh-title">📜 Rate History & Locked Archive</h2>
+                <span id="dhRoleBadge" class="dh-role-badge"></span>
+              </div>
+              <button type="button" class="dh-close" id="dhCloseBtn">✕ Close</button>
+            </div>
+            <div class="dh-toolbar">
+              <input type="text" id="dhSearchInput" class="dh-search"
+                placeholder="Search Item No., Operation Name, Operation Type, Officer, Date...">
+              <select id="dhPlantFilter" class="dh-select"></select>
+              <select id="dhTypeFilter" class="dh-select"><option value="">All Operation Types</option></select>
+              <select id="dhStatusFilter" class="dh-select">
+                <option value="">All Status</option>
+                <option value="approved">Approved</option>
+                <option value="pending">Pending</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <div class="dh-tabs">
+                <button type="button" class="dh-tab active" data-view="sheets">By Item / Sheet</button>
+                <button type="button" class="dh-tab" data-view="ops">By Operation</button>
+              </div>
+              <button type="button" class="dh-btn" id="dhExportCsv">⬇ Export CSV</button>
+            </div>
+            <div class="dh-stats" id="dhStatsBar"></div>
+            <div class="dh-body" id="dhBody"></div>
+          </div>
+        `;
+        document.body.appendChild(historyModalEl);
+
+        // Central PIN Approval Sub-Modal
+        const revOverlay = document.createElement('div');
+        revOverlay.id = 'dsiReviseOverlay';
+        revOverlay.innerHTML = `
+          <div class="dh-pin-box">
+            <h3>🔓 Central IE Approval Required</h3>
+            <p>Historical rates are locked against Master Rate changes. Enter a <strong>Central IE PIN</strong> and reason to apply the current Master Rates to this historical sheet.</p>
+            <div class="dh-preview" id="dhRevPreview"></div>
+            <div class="dh-field">
+              <label>Revision Reason (Required for Audit Log)</label>
+              <input type="text" id="dhRevReason" placeholder="e.g., EXCO approved rate revision">
+            </div>
+            <div class="dh-field">
+              <label>Central IE PIN</label>
+              <input type="password" id="dhRevPin" placeholder="Enter Central IE PIN">
+            </div>
+            <div class="dh-err" id="dhRevErr"></div>
+            <div class="dh-actions">
+              <button type="button" class="dh-btn" id="dhRevCancel">Cancel</button>
+              <button type="button" class="dh-btn warn" id="dhRevConfirm">Approve &amp; Update Rates</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(revOverlay);
+
+        // Events
+        historyModalEl.querySelector('#dhCloseBtn').addEventListener('click', () => historyModalEl.classList.remove('open'));
+        historyModalEl.addEventListener('click', (e) => {
+          if (e.target === historyModalEl) historyModalEl.classList.remove('open');
+        });
+        ['dhSearchInput', 'dhPlantFilter', 'dhTypeFilter', 'dhStatusFilter'].forEach((id) => {
+          historyModalEl.querySelector('#' + id).addEventListener('input', renderHistory);
+          historyModalEl.querySelector('#' + id).addEventListener('change', renderHistory);
+        });
+        historyModalEl.querySelectorAll('.dh-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentView = btn.dataset.view;
+            historyModalEl.querySelectorAll('.dh-tab').forEach((b) => b.classList.toggle('active', b === btn));
+            renderHistory();
+          });
+        });
+        historyModalEl.querySelector('#dhExportCsv').addEventListener('click', exportFilteredCsv);
+        historyModalEl.querySelector('#dhBody').addEventListener('click', (e) => {
+          const revBtn = e.target.closest('.js-dh-revise');
+          if (revBtn) openReviseModal(revBtn.dataset.id);
+        });
+
+        revOverlay.querySelector('#dhRevCancel').addEventListener('click', () => revOverlay.classList.remove('open'));
+        revOverlay.querySelector('#dhRevConfirm').addEventListener('click', confirmCentralRevision);
+      }
+    }
+
+    function getScopedHistory() {
+      const store = loadPortalState();
+      if (!store) return { store: null, user: null, records: [] };
+
+      // Ensure all current requests are snapshotted into historyArchive
+      syncHistoryArchive(store.data);
+      const user = detectActiveUser(store.data);
+      const central = isCentralUser(user);
+      const all = Array.isArray(store.data.historyArchive) ? store.data.historyArchive : [];
+
+      // Strict role/plant isolation: Plant IE can ONLY ever access their own plant
+      const allowed = central
+        ? all
+        : (user ? all.filter((r) => normPlant(r.plant) === normPlant(user.plant)) : []);
+
+      // Sort newest first
+      allowed.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+      return { store, user, central, records: allowed };
+    }
+
+    function openHistoryModal() {
+      const { store, user, central, records } = getScopedHistory();
+      if (!store || !user) {
+        alert('Please sign in first to view plant rate history.');
+        return;
+      }
+
+      // Persist initial snapshot silently if historyArchive was newly initialized
+
+      const badge = historyModalEl.querySelector('#dhRoleBadge');
+      const plantSel = historyModalEl.querySelector('#dhPlantFilter');
+      const typeSel = historyModalEl.querySelector('#dhTypeFilter');
+
+      if (central) {
+        badge.className = 'dh-role-badge central';
+        badge.textContent = `🛡️ Central IE (${user.name}) — All Plants Access`;
+        const plants = Array.from(new Set(records.map((r) => r.plant).filter(Boolean))).sort();
+        plantSel.style.display = '';
+        plantSel.innerHTML = `<option value="">All Plants</option>` +
+          plants.map((p) => `<option value="${esc(p)}">${esc(p)} Plant</option>`).join('');
+      } else {
+        badge.className = 'dh-role-badge plant';
+        badge.textContent = `🔒 ${normPlant(user.plant)} Plant Only (${user.name})`;
+        plantSel.style.display = 'none';
+        plantSel.innerHTML = `<option value="${esc(normPlant(user.plant))}">${esc(normPlant(user.plant))}</option>`;
+      }
+
+      const types = new Set();
+      records.forEach((r) => (r.operations || []).forEach((o) => { if (o.opType) types.add(o.opType); }));
+      typeSel.innerHTML = `<option value="">All Operation Types</option>` +
+        Array.from(types).sort().map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+
+      historyModalEl.classList.add('open');
+      renderHistory();
+      historyModalEl.querySelector('#dhSearchInput').focus();
+    }
+
+    function getFilteredData() {
+      const { store, user, central, records } = getScopedHistory();
+      const q = (historyModalEl.querySelector('#dhSearchInput').value || '').trim().toLowerCase();
+      const pFilter = central ? normPlant(historyModalEl.querySelector('#dhPlantFilter').value) : normPlant(user?.plant);
+      const tFilter = (historyModalEl.querySelector('#dhTypeFilter').value || '').trim().toLowerCase();
+      const sFilter = (historyModalEl.querySelector('#dhStatusFilter').value || '').trim().toLowerCase();
+
+      const filteredSheets = [];
+      const filteredOps = [];
+
+      for (const rec of records) {
+        if (pFilter && normPlant(rec.plant) !== pFilter) continue;
+        if (sFilter && !String(rec.status || '').toLowerCase().includes(sFilter)) continue;
+
+        const sheetHaystack = [
+          rec.itemNo, rec.plant, rec.status, rec.submittedBy, rec.approvedBy, rec.notes, formatDate(rec.date)
+        ].join(' ').toLowerCase();
+
+        const ops = rec.operations || [];
+        const matchedOps = ops.filter((op) => {
+          if (tFilter && String(op.opType || '').toLowerCase() !== tFilter) return false;
+          if (!q) return true;
+          const opHaystack = `${op.desc} ${op.opType} ${op.smv} ${op.lockedRate} ${op.lockedAmount}`.toLowerCase();
+          return sheetHaystack.includes(q) || opHaystack.includes(q);
+        });
+
+        const sheetMatch = (!tFilter && (!q || sheetHaystack.includes(q))) || matchedOps.length > 0;
+        if (sheetMatch) {
+          filteredSheets.push({ rec, matchedOps: q || tFilter ? (matchedOps.length ? matchedOps : ops) : ops });
+        }
+        matchedOps.forEach((op) => filteredOps.push({ rec, op }));
+      }
+      return { store, user, central, filteredSheets, filteredOps };
+    }
+
+    function renderHistory() {
+      const { central, filteredSheets, filteredOps } = getFilteredData();
+      const statsEl = historyModalEl.querySelector('#dhStatsBar');
+      const bodyEl = historyModalEl.querySelector('#dhBody');
+
+      const totalSmv = filteredOps.reduce((s, x) => s + (x.op.smv || 0), 0);
+      const totalLkr = filteredOps.reduce((s, x) => s + (x.op.lockedAmount || 0), 0);
+
+      statsEl.innerHTML = `
+        <span>Showing <strong>${filteredSheets.length}</strong> historical sheet(s) &bull; <strong>${filteredOps.length}</strong> matching operation(s)</span>
+        <span>🔒 Historical rates are locked against Master Rate revisions &nbsp;|&nbsp; Filtered SMV: <strong>${totalSmv.toFixed(4)}</strong> &bull; LKR <strong>${totalLkr.toFixed(2)}</strong></span>
+      `;
+
+      if (filteredSheets.length === 0) {
+        bodyEl.innerHTML = `<div class="dh-empty">No matching historical records found for your search and plant access level.</div>`;
+        return;
+      }
+
+      if (currentView === 'ops') {
+        bodyEl.innerHTML = `
+          <table class="dh-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Plant</th>
+                <th>Item No.</th>
+                <th>Operation Description</th>
+                <th>Operation Type</th>
+                <th class="num">SMV</th>
+                <th class="num">Locked Rate</th>
+                <th class="num">Locked LKR</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredOps.map(({ rec, op }) => `
+                <tr>
+                  <td>${esc(formatDate(rec.date))}</td>
+                  <td><span class="dh-pill plant">${esc(rec.plant || '—')}</span></td>
+                  <td><strong>${esc(rec.itemNo)}</strong></td>
+                  <td>${esc(op.desc)}</td>
+                  <td>${esc(op.opType)}</td>
+                  <td class="num">${op.smv.toFixed(4)}</td>
+                  <td class="num">${op.lockedRate.toFixed(2)}</td>
+                  <td class="num"><strong>${op.lockedAmount.toFixed(2)}</strong></td>
+                  <td><span class="dh-pill lock">🔒 ${esc(rec.status)}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+        return;
+      }
+
+      // Sheet / Item View
+      bodyEl.innerHTML = filteredSheets.map(({ rec, matchedOps }) => {
+        const auditHtml = (rec.auditLog && rec.auditLog.length > 0)
+          ? `<div class="dh-audit"><strong>Central Revision Audit Trail:</strong>` +
+            rec.auditLog.map((a) =>
+              `<div class="dh-audit-row">• ${esc(formatDate(a.at))} — Approved by <strong>${esc(a.approvedBy)}</strong> | LKR ${Number(a.oldTotal).toFixed(2)} → <strong>LKR ${Number(a.newTotal).toFixed(2)}</strong> | Reason: "${esc(a.reason)}"</div>`
+            ).join('') + `</div>`
+          : '';
+
+        return `
+          <div class="dh-card">
+            <div class="dh-card-head">
+              <div class="dh-card-meta">
+                <span class="dh-pill item">Item: ${esc(rec.itemNo)}</span>
+                <span class="dh-pill plant">${esc(rec.plant || '—')}</span>
+                <span class="dh-pill lock">🔒 Rate Locked (${esc(rec.status)})</span>
+                <span style="font-size:12px;color:#94a3b8;">${esc(formatDate(rec.date))} &bull; By: ${esc(rec.submittedBy)}</span>
+              </div>
+              <div class="dh-card-meta">
+                <span style="font-size:13px;font-weight:700;color:#f8fafc;">SMV: ${rec.totalSmv.toFixed(4)} &nbsp;|&nbsp; LKR ${rec.totalAmount.toFixed(2)}</span>
+                ${central
+                  ? `<button type="button" class="dh-btn warn js-dh-revise" data-id="${esc(rec.id)}">🔓 Revise Rates (Central PIN)</button>`
+                  : `<span style="font-size:11px;color:#64748b;">Read-only (Central approval required to edit)</span>`
+                }
+              </div>
+            </div>
+            <table class="dh-table">
+              <thead>
+                <tr>
+                  <th style="width:42px;">#</th>
+                  <th>Operation Description</th>
+                  <th style="width:140px;">Operation Type</th>
+                  <th class="num" style="width:100px;">SMV</th>
+                  <th class="num" style="width:110px;">Locked Rate</th>
+                  <th class="num" style="width:120px;">Locked LKR</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${matchedOps.map((op, i) => `
+                  <tr>
+                    <td>${i + 1}</td>
+                    <td>${esc(op.desc)}</td>
+                    <td>${esc(op.opType)}</td>
+                    <td class="num">${op.smv.toFixed(4)}</td>
+                    <td class="num">${op.lockedRate.toFixed(2)}</td>
+                    <td class="num"><strong>${op.lockedAmount.toFixed(2)}</strong></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            ${auditHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ---------- Central IE PIN Revision Workflow ---------- */
+    function openReviseModal(recId) {
+      const { store, central, records } = getScopedHistory();
+      if (!central || !store) return;
+      const rec = records.find((r) => r.id === recId);
+      if (!rec) return;
+
+      pendingReviseId = recId;
+      let projectedTotal = 0;
+      const changes = (rec.operations || []).map((op) => {
+        const mr = getMasterRateFor(store.data, rec.plant, op.opType);
+        const newRate = Number.isFinite(mr) ? mr : op.lockedRate;
+        const newAmt = Number((op.smv * newRate).toFixed(2));
+        projectedTotal += newAmt;
+        return { desc: op.desc, oldRate: op.lockedRate, newRate, oldAmt: op.lockedAmount, newAmt };
+      });
+
+      const revOverlay = document.getElementById('dsiReviseOverlay');
+      revOverlay.querySelector('#dhRevPreview').innerHTML = `
+        <div><strong>Item:</strong> ${esc(rec.itemNo)} (${esc(rec.plant)})</div>
+        <div><strong>Current Locked Total:</strong> LKR ${rec.totalAmount.toFixed(2)}</div>
+        <div><strong>New Total (Current Master Rates):</strong> <strong style="color:#fcd34d;">LKR ${projectedTotal.toFixed(2)}</strong> (${changes.length} operations)</div>
+      `;
+      revOverlay.querySelector('#dhRevReason').value = '';
+      revOverlay.querySelector('#dhRevPin').value = '';
+      revOverlay.querySelector('#dhRevErr').textContent = '';
+      revOverlay.classList.add('open');
+      revOverlay.querySelector('#dhRevReason').focus();
+    }
+
+    function confirmCentralRevision() {
+      const revOverlay = document.getElementById('dsiReviseOverlay');
+      const reason = revOverlay.querySelector('#dhRevReason').value.trim();
+      const pin = revOverlay.querySelector('#dhRevPin').value.trim();
+      const errEl = revOverlay.querySelector('#dhRevErr');
+
+      if (!reason) { errEl.textContent = 'Please enter a revision reason for the audit trail.'; return; }
+      if (!pin) { errEl.textContent = 'Please enter a valid Central IE PIN.'; return; }
+
+      const store = loadPortalState();
+      if (!store) return;
+      const users = Array.isArray(store.data.users) ? store.data.users : [];
+      const approver = users.find((u) => isCentralUser(u) && String(u.pin) === pin);
+
+      if (!approver) {
+        errEl.textContent = 'Invalid PIN — only Central IE PINs can approve historical rate revisions.';
+        return;
+      }
+
+      const target = (store.data.historyArchive || []).find((r) => r.id === pendingReviseId);
+      if (!target) return;
+
+      const oldTotal = target.totalAmount;
+      target.operations = target.operations.map((op) => {
+        const mr = getMasterRateFor(store.data, target.plant, op.opType);
+        const newRate = Number.isFinite(mr) ? mr : op.lockedRate;
+        const newAmt = Number((op.smv * newRate).toFixed(2));
+        return { ...op, lockedRate: Number(newRate.toFixed(4)), lockedAmount: newAmt };
+      });
+      target.totalAmount = Number(target.operations.reduce((s, o) => s + o.lockedAmount, 0).toFixed(2));
+      target.lockedAt = new Date().toISOString();
+      if (!Array.isArray(target.auditLog)) target.auditLog = [];
+      target.auditLog.push({
+        at: new Date().toISOString(),
+        approvedBy: approver.name,
+        reason,
+        oldTotal,
+        newTotal: target.totalAmount
+      });
+
+      // Also sync updated approved rates back to matching live request if still present
+      const liveReq = (store.data.requests || []).find((r) => extractRequestMeta(r, store.data).id === target.id);
+      if (liveReq) {
+        const rawOps = liveReq.operations || liveReq.ops || liveReq.rows || liveReq.items;
+        if (Array.isArray(rawOps) && rawOps.length === target.operations.length) {
+          rawOps.forEach((op, idx) => {
+            op.lockedRate = target.operations[idx].lockedRate;
+            op.lockedAmount = target.operations[idx].lockedAmount;
+            if ('rate' in op) op.rate = target.operations[idx].lockedRate;
+            if ('amount' in op) op.amount = target.operations[idx].lockedAmount;
+          });
+        }
+      }
+
+      // Save through localStorage.setItem so Firebase auto-syncs the approved revision
+      allowCentralRevision = true;
+      localStorage.setItem(store.key, JSON.stringify(store.data));
+      allowCentralRevision = false;
+
+      revOverlay.classList.remove('open');
+      renderHistory();
+    }
+
+    /* ---------- CSV Export ---------- */
+    function exportFilteredCsv() {
+      const { user, filteredOps } = getFilteredData();
+      if (filteredOps.length === 0) return;
+      const rows = [
+        ['Date', 'Plant', 'Item No', 'Status', 'Submitted By', 'Operation Description', 'Operation Type', 'SMV', 'Locked Rate', 'Locked Amount (LKR)']
+      ];
+      filteredOps.forEach(({ rec, op }) => {
+        rows.push([
+          formatDate(rec.date), rec.plant, rec.itemNo, rec.status, rec.submittedBy,
+          op.desc, op.opType, op.smv.toFixed(4), op.lockedRate.toFixed(4), op.lockedAmount.toFixed(2)
+        ]);
+      });
+      const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dsi-rate-history-${isCentralUser(user) ? 'ALL' : normPlant(user?.plant)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* ---------- Visibility Watcher (Show button only when logged in) ---------- */
+    function refreshButtonVisibility() {
+      const store = loadPortalState();
+      if (!store || !historyBtnEl) return;
+      const user = detectActiveUser(store.data);
+      // Show only once logged in (when login modal isn't blocking)
+      if (user) {
+        historyBtnEl.style.display = 'flex';
+        historyBtnEl.textContent = isCentralUser(user)
+          ? '📜 History Archive (All Plants)'
+          : `📜 ${normPlant(user.plant)} History`;
+      } else {
+        historyBtnEl.style.display = 'none';
+      }
+    }
+
+    function init() {
+      buildUI();
+      // Initial silent snapshot of existing requests
+      const store = loadPortalState();
+      if (store) {
+        syncHistoryArchive(store.data);
+      }
+      refreshButtonVisibility();
+      setInterval(refreshButtonVisibility, 1200);
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+  </script>
 </body>
 </html>
