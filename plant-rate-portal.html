@@ -1014,12 +1014,12 @@
                   <table>
                     <thead>
                       <tr>
-                        <th style="width:46px;" class="center">No.</th>
-                        <th style="min-width:190px;">Operation Description</th>
-                        <th style="width:130px;">Operation Type</th>
-                        <th style="width:105px;" class="num">SMV (min)</th>
-                        <th style="width:140px;" class="num">Amount (LKR)</th>
-                        <th style="width:48px;" class="center">Del</th>
+                      <th style="width:46px;" class="center">No.</th>
+                      <th style="min-width:170px;">Operation Description</th>
+                      <th style="min-width:165px;width:165px;">Operation Type</th>
+                      <th style="width:100px;" class="num">SMV (min)</th>
+                      <th style="width:125px;" class="num">Amount (LKR)</th>
+                      <th style="width:46px;" class="center">Del</th>
                       </tr>
                     </thead>
                     <tbody id="plantOpsTbody"></tbody>
@@ -2200,7 +2200,7 @@
           }
           if (validSmv) totalSmv += smvNum;
 
-          let typeOpts = `<option value="">${escapeHtml(defaultType ? `Default (${defaultType})` : "Uses selected")}</option>`;
+          let typeOpts = `<option value="">${escapeHtml(defaultType ? `Default (${defaultType})` : "Default")}</option>`;
           state.operationTypes.forEach(t => {
             typeOpts += `<option value="${escapeHtml(t)}" ${norm(row.opType) === norm(t) ? "selected" : ""}>${escapeHtml(t)}</option>`;
           });
@@ -3582,7 +3582,7 @@
   </script>
 
     <!-- FIREBASE AUTO-SYNC PATCH -->
-  <script>
+<script>
 (function () {
   const FB_URL = 'https://gen-lang-client-0533189913-default-rtdb.asia-southeast1.firebasedatabase.app/dsi_portal_v1.json';
   const origSetItem = Storage.prototype.setItem;
@@ -3611,12 +3611,49 @@
   }
 
   function findLocalState() {
+    const primaryKey = 'dsi_foottech_rate_portal_v4';
+    const primaryVal = localStorage.getItem(primaryKey);
+    if (isPortalState(primaryKey, primaryVal)) {
+      return { key: primaryKey, payload: primaryVal };
+    }
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       const v = localStorage.getItem(k);
       if (isPortalState(k, v)) return { key: k, payload: v };
     }
     return null;
+  }
+
+  function dockCloudPill() {
+    if (!pillEl) return;
+    const shell = document.getElementById('portalShell');
+    const topbarActions = document.querySelector('#portalShell .topbar-actions');
+    if (shell && !shell.classList.contains('hidden') && topbarActions) {
+      pillEl.style.position = 'static';
+      pillEl.style.bottom = '';
+      pillEl.style.left = '';
+      pillEl.style.zIndex = '';
+      pillEl.style.boxShadow = 'none';
+      pillEl.style.borderRadius = '6px';
+      pillEl.style.padding = '0.45rem 0.78rem';
+      pillEl.style.fontSize = '0.8rem';
+      if (pillEl.parentElement !== topbarActions) {
+        const signOutBtn = document.getElementById('btnSignOut');
+        topbarActions.insertBefore(pillEl, signOutBtn || null);
+      }
+    } else {
+      pillEl.style.position = 'fixed';
+      pillEl.style.bottom = '20px';
+      pillEl.style.left = '20px';
+      pillEl.style.zIndex = '9999';
+      pillEl.style.boxShadow = '0 8px 24px rgba(0,0,0,.4)';
+      pillEl.style.borderRadius = '999px';
+      pillEl.style.padding = '8px 14px';
+      pillEl.style.fontSize = '13px';
+      if (pillEl.parentElement !== document.body) {
+        document.body.appendChild(pillEl);
+      }
+    }
   }
 
   function setPill(mode, text) {
@@ -3645,6 +3682,7 @@
     pillEl.style.borderColor = styles.border;
     pillEl.style.color = styles.color;
     pillEl.textContent = text;
+    dockCloudPill();
   }
 
   function applyCloudAndReload(cloud) {
@@ -3730,7 +3768,9 @@
 
   function init() {
     setPill('sync', '☁️ Connecting...');
+    dockCloudPill();
     checkCloud(false);
+    setInterval(dockCloudPill, 1000);
     setInterval(() => { if (!document.hidden) checkCloud(false); }, 15000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkCloud(false); });
   }
@@ -3740,9 +3780,8 @@
   } else {
     init();
   }
-  })();
+})();
   </script>
-  <!-- EXCEL GRID PASTE PATCH -->
   <script>
   (function () {
     function initExcelPasteGrid() {
@@ -4090,16 +4129,21 @@
       } catch { return false; }
     }
 
-    function loadPortalState() {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        const v = localStorage.getItem(k);
-        if (isPortalState(k, v)) {
-          try { return { key: k, data: JSON.parse(v) }; } catch {}
-        }
-      }
-      return null;
+function loadPortalState() {
+  const primaryKey = 'dsi_foottech_rate_portal_v4';
+  const primaryVal = localStorage.getItem(primaryKey);
+  if (isPortalState(primaryKey, primaryVal)) {
+    try { return { key: primaryKey, data: JSON.parse(primaryVal) }; } catch {}
+  }
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    const v = localStorage.getItem(k);
+    if (isPortalState(k, v)) {
+      try { return { key: k, data: JSON.parse(v) }; } catch {}
     }
+  }
+  return null;
+}
 
     function getMasterRateFor(stateObj, plant, opType) {
       const pKey = normPlant(plant);
@@ -4152,7 +4196,7 @@
         (req.plant || 'PL') + '_' + (req.itemNo || req.itemNumber || req.articleNo || req.styleNo || 'ITEM') + '_' + (req.createdAt || req.date || '')
       ));
       const itemNo = String(
-        req.itemNo ?? req.itemNumber ?? req.itemCode ?? req.articleNo ?? req.article ?? req.styleNo ?? req.style ?? req.code ?? req.refNo ?? req.title ?? '—'
+         req.styleCode ?? req.itemNo ?? req.itemNumber ?? req.itemCode ?? req.articleNo ?? req.article ?? req.styleNo ?? req.style ?? req.code ?? req.refNo ?? req.title ?? '—'
       ).trim();
       const plant = normPlant(req.plant || req.plantCode || req.factory || req.unit || '');
       const status = String(req.status || req.approvalStatus || 'Pending').trim();
@@ -4290,7 +4334,11 @@
           };
           stateObj.historyArchive.push(entry);
           archiveMap.set(entry.id, entry);
-        } else if (!allowCentralRevision) {
+} else if (!allowCentralRevision) {
+          // Backfill missing itemNo on previously archived records
+          if ((!existing.itemNo || existing.itemNo === '—') && snap.itemNo && snap.itemNo !== '—') {
+            existing.itemNo = snap.itemNo;
+          }
           // Keep frozen rates/amounts on already-approved records unless Central IE approves a revision
           const rawOps = req.operations || req.ops || req.rows || req.items;
           if (Array.isArray(rawOps) && rawOps.length === existing.operations.length) {
@@ -4299,6 +4347,7 @@
               if (frozen) {
                 op.lockedRate = frozen.lockedRate;
                 op.lockedAmount = frozen.lockedAmount;
+                if ('ratePerMin' in op) op.ratePerMin = frozen.lockedRate;
                 if ('rate' in op) op.rate = frozen.lockedRate;
                 if ('amount' in op) op.amount = frozen.lockedAmount;
               }
@@ -4310,10 +4359,22 @@
     }
 
     // Intercept localStorage.setItem BEFORE Firebase patch so every save preserves approved-only locked history
-    Storage.prototype.setItem = function (key, value) {
+Storage.prototype.setItem = function (key, value) {
       if (this === window.localStorage && isPortalState(key, String(value))) {
         try {
           const obj = JSON.parse(String(value));
+          if (!Array.isArray(obj.historyArchive) || !Array.isArray(obj.deletedHistoryIds)) {
+            const prevRaw = localStorage.getItem(key);
+            if (prevRaw) {
+              const prevObj = JSON.parse(prevRaw);
+              if (!Array.isArray(obj.historyArchive) && Array.isArray(prevObj.historyArchive)) {
+                obj.historyArchive = prevObj.historyArchive;
+              }
+              if (!Array.isArray(obj.deletedHistoryIds) && Array.isArray(prevObj.deletedHistoryIds)) {
+                obj.deletedHistoryIds = prevObj.deletedHistoryIds;
+              }
+            }
+          }
           syncHistoryArchive(obj);
           return prevSetItem.call(this, key, JSON.stringify(obj));
         } catch (err) {
@@ -4329,28 +4390,22 @@
       const st = document.createElement('style');
       st.id = 'dsiHistoryStyles';
       st.textContent = `
-        #dsiHistoryFab {
-          position: fixed;
-          bottom: 24px;
-          left: 200px;
-          z-index: 9998;
-          display: none;
-          align-items: center;
-          gap: 8px;
-          border-radius: 999px;
-          padding: 8px 16px;
-          font-family: system-ui, -apple-system, Segoe UI, sans-serif;
-          font-size: 13px;
-          font-weight: 600;
-          cursor: pointer;
-          border: 1px solid #3b82f6;
-          background: #1e3a8a;
-          color: #eff6ff;
-          box-shadow: 0 8px 24px rgba(0,0,0,.45);
-          transition: transform .15s, background .15s;
-        }
-        #dsiHistoryFab:hover { background: #1d4ed8; transform: translateY(-1px); }
-
+#dsiHistoryFab {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  padding: 0.45rem 0.78rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #3b82f6;
+  background: #1e3a8a;
+  color: #eff6ff;
+  transition: background .15s, border-color .15s;
+}
+#dsiHistoryFab:hover { background: #1d4ed8; }
         #dsiHistoryOverlay {
           position: fixed;
           inset: 0;
@@ -4614,16 +4669,22 @@
     }
 
     /* ---------- UI Construction ---------- */
-    function buildUI() {
+function buildUI() {
       injectStyles();
 
       if (!historyBtnEl) {
         historyBtnEl = document.createElement('button');
         historyBtnEl.id = 'dsiHistoryFab';
         historyBtnEl.type = 'button';
-        historyBtnEl.textContent = '📜 History & Archive';
+        historyBtnEl.textContent = '📜 History Archive';
         historyBtnEl.addEventListener('click', openHistoryModal);
-        document.body.appendChild(historyBtnEl);
+        const topbarActions = document.querySelector('#portalShell .topbar-actions');
+        const signOutBtn = document.getElementById('btnSignOut');
+        if (topbarActions) {
+          topbarActions.insertBefore(historyBtnEl, signOutBtn || null);
+        } else {
+          document.body.appendChild(historyBtnEl);
+        }
       }
 
       if (!historyModalEl) {
@@ -5057,17 +5118,19 @@
           newTotal: target.totalAmount
         });
 
-        const liveReq = (store.data.requests || []).find((r) => extractRequestMeta(r, store.data).id === target.id);
+const liveReq = (store.data.requests || []).find((r) => extractRequestMeta(r, store.data).id === target.id);
         if (liveReq) {
           const rawOps = liveReq.operations || liveReq.ops || liveReq.rows || liveReq.items;
           if (Array.isArray(rawOps) && rawOps.length === target.operations.length) {
             rawOps.forEach((op, idx) => {
               op.lockedRate = target.operations[idx].lockedRate;
               op.lockedAmount = target.operations[idx].lockedAmount;
+              if ('ratePerMin' in op) op.ratePerMin = target.operations[idx].lockedRate;
               if ('rate' in op) op.rate = target.operations[idx].lockedRate;
               if ('amount' in op) op.amount = target.operations[idx].lockedAmount;
             });
           }
+          liveReq.totalAmount = target.totalAmount;
         }
       } else {
         // Delete single or filtered history entries and remember their IDs so they are not re-added
